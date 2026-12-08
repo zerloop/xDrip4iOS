@@ -80,6 +80,8 @@ enum ICanI6Session {
     private static let futureToleranceSeconds: TimeInterval = 60
     /// a second packet confirms a suspected new session if it is at most this many steps above the first
     private static let confirmWindow = 15
+    /// a suspect older than this can no longer be confirmed (it may be from an earlier connection)
+    private static let suspectMaxAgeSeconds: TimeInterval = 15 * 60
     private static let seenRetention: TimeInterval = ConstantsICanI6.sensorLifeDays * 86400 + 86400
 
     // MARK: - API
@@ -129,8 +131,14 @@ enum ICanI6Session {
 
         // a suspected new session is confirmed or dropped by the next live packet
         if let suspect = state.suspect {
-            if seq > suspect.seq && seq <= suspect.seq + confirmWindow {
+            if receivedAt.timeIntervalSince(suspect.date) > suspectMaxAgeSeconds {
+                state.suspect = nil
+                log.append("SESSION-SUSPECT-EXPIRED seq=\(seq) suspect=\(suspect.seq)")
+            } else if seq > suspect.seq && seq <= suspect.seq + confirmWindow {
+                // history held since the suspect packet belongs to the new sensor: keep it across the reset
+                let held = state.pendingHistory
                 state = ICanI6SessionState()
+                state.pendingHistory = held
                 log.append("SESSION-NEW seq=\(seq)")
                 newSessionStart = receivedAt.addingTimeInterval(-Double(seq) * 60)
             } else {
@@ -167,7 +175,8 @@ enum ICanI6Session {
 
     private static func processHistory(baseSeq: Int, rawFields: [Int], state: inout ICanI6SessionState, receivedAt: Date) -> ICanI6SessionResult {
         var log = [String]()
-        guard state.anchor != nil else {
+        // while a new session is suspected the anchor may belong to the old sensor, so history waits
+        guard state.anchor != nil, state.suspect == nil else {
             state.pendingHistory.append(ICanI6PendingHistory(baseSeq: baseSeq, rawFields: rawFields))
             log.append("HISTORY-HELD baseSeq=\(baseSeq) count=\(rawFields.count)")
             return ICanI6SessionResult(readings: [], newSessionStart: nil, log: log)
@@ -177,7 +186,7 @@ enum ICanI6Session {
     }
 
     private static func drainPending(state: inout ICanI6SessionState, receivedAt: Date, log: inout [String]) -> [ICanI6Reading] {
-        guard state.anchor != nil, !state.pendingHistory.isEmpty else { return [] }
+        guard state.anchor != nil, state.suspect == nil, !state.pendingHistory.isEmpty else { return [] }
         let pending = state.pendingHistory
         state.pendingHistory = []
         return pending.flatMap {

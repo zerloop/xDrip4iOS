@@ -141,6 +141,9 @@ final class ICanI6SessionTests: XCTestCase {
         let result = ICanI6Session.process(live(840, 0), state: &state, receivedAt: t0)
         XCTAssertTrue(result.readings.isEmpty)
         XCTAssertTrue(result.log.contains { $0.contains("OUT-OF-RANGE") })
+        // the packet itself is valid, so it still anchors
+        XCTAssertEqual(state.anchor, ICanI6Anchor(seq: 840, date: t0))
+        XCTAssertEqual(state.lastLiveSeq, 840)
     }
 
     func testSingleLowerSequenceDoesNotStartNewSession() {
@@ -188,6 +191,43 @@ final class ICanI6SessionTests: XCTestCase {
         let r = ICanI6Session.process(live(200), state: &state, receivedAt: t0.addingTimeInterval(180))
         XCTAssertNil(r.newSessionStart)
         XCTAssertEqual(state.suspect?.seq, 200)
+    }
+
+    func testHistoryInSuspectWindowIsDrainedAgainstNewAnchorOnConfirm() {
+        var state = ICanI6SessionState(lastLiveSeq: 3000)
+        _ = ICanI6Session.process(live(150), state: &state, receivedAt: t0)
+        let h = ICanI6Session.process(.history(baseSeq: 141, rawFields: [500]), state: &state, receivedAt: t0.addingTimeInterval(60))
+        XCTAssertTrue(h.readings.isEmpty)
+        XCTAssertTrue(h.log.contains { $0.contains("HISTORY-HELD") })
+        let t1 = t0.addingTimeInterval(180)
+        let r = ICanI6Session.process(live(153), state: &state, receivedAt: t1)
+        XCTAssertNotNil(r.newSessionStart)
+        XCTAssertEqual(r.readings.map { $0.seq }, [141, 153])
+        XCTAssertEqual(r.readings.first?.timeStamp, t1.addingTimeInterval(-12 * 60))
+        XCTAssertTrue(state.pendingHistory.isEmpty)
+    }
+
+    func testHistoryInSuspectWindowIsDrainedAgainstOldAnchorOnClear() {
+        var state = ICanI6SessionState(anchor: ICanI6Anchor(seq: 2997, date: t0.addingTimeInterval(-180)), lastLiveSeq: 2997)
+        _ = ICanI6Session.process(live(150), state: &state, receivedAt: t0)
+        let h = ICanI6Session.process(.history(baseSeq: 2988, rawFields: [500]), state: &state, receivedAt: t0.addingTimeInterval(60))
+        XCTAssertTrue(h.readings.isEmpty)
+        let t1 = t0.addingTimeInterval(180)
+        let r = ICanI6Session.process(live(3003), state: &state, receivedAt: t1)
+        XCTAssertNil(r.newSessionStart)
+        XCTAssertEqual(r.readings.map { $0.seq }, [2988, 3003])
+        XCTAssertEqual(r.readings.first?.timeStamp, t1.addingTimeInterval(-15 * 60))
+    }
+
+    func testStaleSuspectIsExpiredNotConfirmed() {
+        var state = ICanI6SessionState(lastLiveSeq: 3000)
+        _ = ICanI6Session.process(live(150), state: &state, receivedAt: t0)
+        let r = ICanI6Session.process(live(153), state: &state, receivedAt: t0.addingTimeInterval(16 * 60))
+        XCTAssertNil(r.newSessionStart)
+        XCTAssertTrue(r.log.contains { $0.contains("SESSION-SUSPECT-EXPIRED") })
+        // evaluated afresh: it becomes the new suspect
+        XCTAssertEqual(state.suspect?.seq, 153)
+        XCTAssertTrue(r.readings.isEmpty)
     }
 
     func testIgnoredPacketsChangeNothing() {
