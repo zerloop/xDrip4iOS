@@ -214,6 +214,8 @@
 "icanI6StatusReceiving" = "Glikoz verisi alınıyor.";
 "icanI6StatusResubscribed" = "Bir süredir veri gelmedi, abonelik yenilendi.";
 "icanI6StatusReleased" = "Uzun süredir veri gelmedi, bağlantı yeniden kuruluyor.";
+"icanI6StatusWaitingForDeviceInfo" = "Veri alınıyor, cihaz bilgisi bekleniyor. Glikoz henüz kaydedilmiyor.";
+"icanI6StatusUnsupportedModel" = "Desteklenmeyen model: %@. Glikoz kaydedilmiyor.";
 "icanI6ExperimentalWarningTitle" = "iCan i6 (Deneysel)";
 "icanI6ExperimentalWarning" = "iCan i6 desteği deneyseldir. xDrip resmi iCan uygulamasının bağlantısını dinler; resmi uygulama telefonda kurulu ve sensöre bağlı kalmalıdır. Değerleri resmi uygulamayla karşılaştırıp doğrulayana kadar Loop, paylaşım ve glikoz alarmları kapalıdır.";
 "icanI6ConnectionStatus" = "Bağlantı durumu";

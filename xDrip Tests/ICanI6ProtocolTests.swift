@@ -1,6 +1,7 @@
 // Protocol facts from JugglucoNG (https://github.com/Naitskaut/JugglucoNG, docs/ican-cgm-protocol.md and drivers/icanhealth), GPL-3.0. Independent Swift implementation.
 
 import XCTest
+import CommonCrypto
 @testable import xdrip
 
 final class ICanI6ProtocolTests: XCTestCase {
@@ -141,5 +142,46 @@ final class ICanI6ProtocolTests: XCTestCase {
         XCTAssertEqual(ICanI6Protocol.logLine(.rejected(reason: "LENGTH", raw: hex("01 AB"))), "ICAN-PKT;type=rejected;reason=LENGTH;raw=01AB")
         XCTAssertEqual(ICanI6Protocol.logLine(.unknown(raw: hex("0A"))), "ICAN-PKT;type=unknown;raw=0A")
         XCTAssertTrue(ICanI6Protocol.logLine(.live(seq: 840, rawField: 0x020D, status: 0x80)).hasPrefix("ICAN-PKT;type=live;seq=840"))
+    }
+    // MARK: - final review fixes
+
+    func testSelectorMustBeTwoHexDigits() {
+        XCTAssertEqual(ICanI6Protocol.keyFamily(serial: "ABCDEFGHIJ+5XYZ", softwareVersion: nil).source, "default")
+        XCTAssertEqual(ICanI6Protocol.keyFamily(serial: "ABCDEFGHIJ-1XYZ", softwareVersion: nil).source, "default")
+        let software = ICanI6Protocol.keyFamily(serial: "ABCDEFGHIJ+5XYZ", softwareVersion: "V1.0.0.00007")
+        XCTAssertEqual(software.source, "software")
+        XCTAssertEqual(software.family, .new)
+    }
+
+    /// SN glucose frame around the given plaintext, OLD family, t6Challenge
+    private func snFrame(plaintext: [UInt8]) -> Data {
+        let key = ICanI6Protocol.key(.old)
+        let iv = ICanI6Protocol.iv(challenge: t6Challenge)
+        var out = [UInt8](repeating: 0, count: plaintext.count + 32)
+        var outLength = 0
+        let status = key.withUnsafeBytes { k in
+            iv.withUnsafeBytes { v in
+                CCCrypt(CCOperation(kCCEncrypt), CCAlgorithm(kCCAlgorithmAES), CCOptions(kCCOptionPKCS7Padding),
+                        k.baseAddress, key.count, v.baseAddress, plaintext, plaintext.count, &out, out.count, &outLength)
+            }
+        }
+        XCTAssertEqual(status, CCCryptorStatus(kCCSuccess))
+        let body: [UInt8] = [0x2A, 0x52, 0x02] + out[0..<outLength] + [0x00]
+        return Data([0x53, 0x4E, UInt8(body.count)] + body)
+    }
+
+    func testHistoryEnvelopeNeedsAtLeastFourBytes() {
+        guard case .rejected(let r, _) = ICanI6Protocol.parseMeasurement(snFrame(plaintext: [0x55, 0x48, 0xAA]), challenge: t6Challenge, family: .old) else { return XCTFail() }
+        XCTAssertEqual(r, "HISTORY-ENVELOPE")
+        XCTAssertEqual(ICanI6Protocol.parseMeasurement(snFrame(plaintext: [0x55, 0x48, 0x03, 0xAA]), challenge: t6Challenge, family: .old), .history(baseSeq: 840, rawFields: []))
+    }
+
+    func testMissingValueMarkers() {
+        XCTAssertTrue(ICanI6Protocol.isMissingValueMarker(rawField: 0xFFFF))
+        XCTAssertTrue(ICanI6Protocol.isMissingValueMarker(rawField: 0x0FFF))
+        XCTAssertTrue(ICanI6Protocol.isMissingValueMarker(rawField: 0x1FFF))
+        XCTAssertFalse(ICanI6Protocol.isMissingValueMarker(rawField: 0x0FFE))
+        XCTAssertFalse(ICanI6Protocol.isMissingValueMarker(rawField: 0x120D))
+        XCTAssertFalse(ICanI6Protocol.isMissingValueMarker(rawField: 0))
     }
 }

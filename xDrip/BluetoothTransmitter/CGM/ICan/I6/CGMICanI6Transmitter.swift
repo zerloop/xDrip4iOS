@@ -19,8 +19,13 @@ struct ICanI6Diagnostics: Equatable {
     var keyFamily: ICanI6KeyFamily?
     /// where the key family selector came from: "serial", "software", "default"
     var keyFamilySource: String?
-    /// true if the selected family failed and the other family decoded a live packet
-    var usingFallbackFamily: Bool = false
+    /// key family selected from device information (or the default before device information was read)
+    var selectedKeyFamily: ICanI6KeyFamily?
+    /// true while decoding uses another family than the selected one (a live packet proved the other family)
+    var usingFallbackFamily: Bool {
+        guard let keyFamily, let selectedKeyFamily else { return false }
+        return keyFamily != selectedKeyFamily
+    }
     /// sensor start derived from the session anchor
     var sessionStart: Date?
     /// sequence number of the latest decoded live packet
@@ -192,6 +197,9 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
     /// number of measurement packets in diagnostics.decodeSuccessRecent
     static let decodeWindowSize = 20
 
+    /// status byte of a normal live packet
+    private static let normalLiveStatus: UInt8 = 0x80
+
     /// number of lines kept in recentLogLines
     private static let recentLogLineLimit = 200
 
@@ -204,6 +212,14 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
     static let connectedWaitingMessage = Texts_BluetoothPeripheralView.icanI6StatusConnectedWaiting
 
     static let receivingMessage = Texts_BluetoothPeripheralView.icanI6StatusReceiving
+
+    /// packets are decoded but device information was not read yet, nothing is stored
+    static let waitingForDeviceInfoMessage = Texts_BluetoothPeripheralView.icanI6StatusWaitingForDeviceInfo
+
+    /// packets are decoded but the model is not an i6, nothing is stored
+    static func unsupportedModelMessage(model: String?) -> String {
+        String(format: Texts_BluetoothPeripheralView.icanI6StatusUnsupportedModel, model ?? "-")
+    }
 
     static let resubscribedMessage = Texts_BluetoothPeripheralView.icanI6StatusResubscribed
 
@@ -274,6 +290,9 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
     private var cycleLive = LiveOutcome.none
 
     private var cycleHistoryRecords = 0
+
+    /// status byte of the latest decoded live packet, ICAN-STATUS-UNUSUAL is written once per change
+    private var lastLiveStatus: UInt8?
 
     /// device information characteristics whose read is outstanding on the current connection
     private var pendingDeviceInfoReads = Set<CBUUID>()
@@ -373,6 +392,7 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
         updateDiagnostics {
             $0.statusMessage = Self.officialAppNotConnectedMessage
             $0.keyFamily = activeFamily
+            $0.selectedKeyFamily = activeFamily
             $0.keyFamilySource = "default"
         }
     }
@@ -924,16 +944,23 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
             let keep = diagnosticsStorage.usingFallbackFamily && !sensorChanged
             if !keep {
                 activeFamily = selected.family
-                diagnosticsStorage.usingFallbackFamily = false
             }
             let firmwareChanged = software != nil && diagnosticsStorage.softwareVersion != software
+            // evaluated before the model changes, the unsupported-model text contains the model
+            let showsStreamStatus = [Self.receivingMessage, Self.waitingForDeviceInfoMessage,
+                                     Self.unsupportedModelMessage(model: diagnosticsStorage.model)].contains(diagnosticsStorage.statusMessage)
             diagnosticsStorage.model = model
             diagnosticsStorage.serial = sensorID
             diagnosticsStorage.softwareVersion = software
             diagnosticsStorage.isSupportedModel = supported
             diagnosticsStorage.keyFamily = activeFamily
+            diagnosticsStorage.selectedKeyFamily = selected.family
             diagnosticsStorage.keyFamilySource = selected.source
-            return (activeFamily, keep, firmwareChanged)
+            // packets may have arrived before device information: the status now knows the model
+            if showsStreamStatus {
+                diagnosticsStorage.statusMessage = receivingStatusLocked()
+            }
+            return (activeFamily, keep && activeFamily != selected.family, firmwareChanged)
         }
 
         traceICan("ICAN-DEVICE model=\(model ?? "-") serial=\(sensorID ?? "-") software=\(software ?? "-") supported=\(supported ? "yes" : "no")")
@@ -959,11 +986,12 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
                 $0.lastSeq = nil
                 $0.lastRawField = nil
             }
-            let newSensorStart = Date()
             DispatchQueue.main.async { [weak self] in
                 // revoke first: nothing triggered by the new sensor may see an old verification
                 UserDefaults.standard.setICanI6Verified(false, sensorID: nil, reason: "sensor-mismatch")
-                self?.cgmTransmitterDelegate?.newSensorDetected(sensorStartDate: newSensorStart)
+                // no start date: the coordinator stops the old sensor and starts the new one from the
+                // anchor-derived sensorAge delivered with the first reading of the new session
+                self?.cgmTransmitterDelegate?.newSensorDetected(sensorStartDate: nil)
             }
         }
 
@@ -976,10 +1004,18 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
     /// processes one 2AAC indication. Called by didUpdateValueFor, internal for tests
     func handleOpsIndication(_ data: Data, now: Date) {
         if let newChallenge = ICanI6Protocol.challenge(from: data) {
-            withStateLock {
+            // xDrip holds the link, so there is no disconnect between official cycles: a new challenge ends the previous cycle
+            let previousCycle: CycleSummary? = withStateLock {
+                let summary = currentCycleSummaryLocked()
+                let hadCycle = summary.challenge || summary.live != .none || summary.historyRecords > 0
+                resetCycleLocked()
                 challenge = newChallenge
                 cycleChallenge = true
                 diagnosticsStorage.lastChallengeDate = now
+                return hadCycle ? summary : nil
+            }
+            if let previousCycle {
+                closeCycle(previousCycle, end: "challenge")
             }
             traceICan("ICAN-CHALLENGE raw=\(Self.hex(data))")
             return
@@ -1011,7 +1047,6 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
                 withStateLock {
                     activeFamily = family.other
                     diagnosticsStorage.keyFamily = family.other
-                    diagnosticsStorage.usingFallbackFamily = true
                 }
                 traceICan("ICAN-KEYFAMILY-FALLBACK from=\(family.rawValue) to=\(family.other.rawValue)", type: .error)
             }
@@ -1022,6 +1057,7 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
         let isLiveFrame = data.count == 19 && !(data[data.startIndex] == 0x53 && data[data.startIndex + 1] == 0x4E)
 
         var decoded = false
+        var unusualStatus: UInt8?
         switch packet {
         case .live, .history, .historyOriginal:
             decoded = true
@@ -1038,7 +1074,11 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
             diagnosticsStorage.decodeTotal = decodeWindow.count
 
             switch packet {
-            case let .live(seq, rawField, _):
+            case let .live(seq, rawField, status):
+                if status != Self.normalLiveStatus && status != lastLiveStatus {
+                    unusualStatus = status
+                }
+                lastLiveStatus = status
                 cycleLive = .ok
                 diagnosticsStorage.lastSeq = seq
                 diagnosticsStorage.lastRawField = rawField
@@ -1049,6 +1089,10 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
             case .historyOriginal:
                 break
             }
+        }
+
+        if let unusualStatus, case let .live(seq, _, _) = packet {
+            traceICan("ICAN-STATUS-UNUSUAL status=0x\(String(format: "%02X", unusualStatus)) seq=\(seq)")
         }
 
         switch packet {
@@ -1077,17 +1121,37 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
     /// end of a connection: the challenge is dropped, held history is released, the cycle summary is written.
     /// Called by didDisconnectPeripheral, internal for tests
     func handleDisconnect() {
-        let (hadChallenge, live, historyRecords): (Bool, LiveOutcome, Int) = withStateLock {
-            let summary = (cycleChallenge, cycleLive, cycleHistoryRecords)
+        let summary: CycleSummary = withStateLock {
+            let summary = currentCycleSummaryLocked()
             challenge = nil
-            cycleChallenge = false
-            cycleLive = .none
-            cycleHistoryRecords = 0
+            resetCycleLocked()
             pendingDeviceInfoReads = []
             deviceInfoValues = [:]
             return summary
         }
+        closeCycle(summary, end: "disconnect")
+    }
 
+    private struct CycleSummary {
+        let challenge: Bool
+        let live: LiveOutcome
+        let historyRecords: Int
+    }
+
+    /// to be called with stateLock held
+    private func currentCycleSummaryLocked() -> CycleSummary {
+        CycleSummary(challenge: cycleChallenge, live: cycleLive, historyRecords: cycleHistoryRecords)
+    }
+
+    /// to be called with stateLock held
+    private func resetCycleLocked() {
+        cycleChallenge = false
+        cycleLive = .none
+        cycleHistoryRecords = 0
+    }
+
+    /// end of an official cycle (disconnect or next challenge): history held without anchor is dropped, the summary is written
+    private func closeCycle(_ summary: CycleSummary, end: String) {
         let previousState = loadSessionState()
         var state = previousState
         for line in ICanI6Session.connectionClosed(state: &state) {
@@ -1097,14 +1161,20 @@ class CGMICanI6Transmitter: BluetoothTransmitter, CGMTransmitter {
             saveSessionState(state)
         }
 
-        traceICan("ICAN-CYCLE challenge=\(hadChallenge ? "yes" : "no") live=\(live.rawValue) history=\(historyRecords)")
+        traceICan("ICAN-CYCLE challenge=\(summary.challenge ? "yes" : "no") live=\(summary.live.rawValue) history=\(summary.historyRecords) end=\(end)")
+    }
+
+    /// status of a stream that delivers packets: only "receiving" when the readings are actually stored. To be called with stateLock held
+    private func receivingStatusLocked() -> String {
+        guard deviceInfoRead else { return Self.waitingForDeviceInfoMessage }
+        return diagnosticsStorage.isSupportedModel ? Self.receivingMessage : Self.unsupportedModelMessage(model: diagnosticsStorage.model)
     }
 
     /// a decoded measurement packet proves that the stream is alive: feed the watchdog and reset the back-off
     private func markValidPacket(now: Date) {
         withStateLock {
             diagnosticsStorage.lastPacketDate = now
-            diagnosticsStorage.statusMessage = Self.receivingMessage
+            diagnosticsStorage.statusMessage = receivingStatusLocked()
             watchdogReferenceDate = Date()
             resubscribedSinceReference = false
             reconnectPolicy.reset()

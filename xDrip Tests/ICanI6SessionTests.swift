@@ -257,4 +257,81 @@ final class ICanI6SessionTests: XCTestCase {
         XCTAssertTrue(state.pendingHistory.isEmpty)
         XCTAssertNil(state.suspect)
     }
+    // MARK: - final review fixes
+
+    func testDuplicateLiveSeqKeepsFirstAnchor() {
+        var state = ICanI6SessionState()
+        _ = ICanI6Session.process(live(840), state: &state, receivedAt: t0)
+        let r = ICanI6Session.process(live(840), state: &state, receivedAt: t0.addingTimeInterval(170))
+        XCTAssertTrue(r.readings.isEmpty)
+        XCTAssertEqual(state.anchor, ICanI6Anchor(seq: 840, date: t0))
+        XCTAssertEqual(state.lastLiveSeq, 840)
+
+        // the next cycle's history is timed against the first receipt, and the next live is not deduped
+        let h = ICanI6Session.process(.history(baseSeq: 837, rawFields: [500, 525, 530]), state: &state, receivedAt: t0.addingTimeInterval(175))
+        XCTAssertEqual(h.readings.map { $0.seq }, [837, 843])
+        XCTAssertEqual(h.readings.map { $0.timeStamp }, [t0.addingTimeInterval(-180), t0.addingTimeInterval(180)])
+    }
+
+    func testSlightlyLowerLiveSeqDoesNotMoveAnchor() {
+        var state = ICanI6SessionState()
+        _ = ICanI6Session.process(live(840), state: &state, receivedAt: t0)
+        let r = ICanI6Session.process(live(831, 500), state: &state, receivedAt: t0.addingTimeInterval(30))
+        XCTAssertEqual(state.anchor, ICanI6Anchor(seq: 840, date: t0))
+        XCTAssertEqual(state.lastLiveSeq, 840)
+        XCTAssertNil(state.suspect)
+        // stamped against the anchor, not the receipt time
+        XCTAssertEqual(r.readings.map { $0.timeStamp }, [t0.addingTimeInterval(-540)])
+
+        let next = ICanI6Session.process(live(843), state: &state, receivedAt: t0.addingTimeInterval(180))
+        XCTAssertEqual(next.readings.map { $0.timeStamp }, [t0.addingTimeInterval(180)])
+        XCTAssertEqual(state.anchor, ICanI6Anchor(seq: 843, date: t0.addingTimeInterval(180)))
+    }
+
+    func testMissingValueMarkersAreDroppedNotClamped() {
+        var state = ICanI6SessionState()
+        let ffff = ICanI6Session.process(live(840, 0xFFFF), state: &state, receivedAt: t0)
+        XCTAssertTrue(ffff.readings.isEmpty)
+        XCTAssertTrue(ffff.log.contains { $0.hasPrefix("ICAN-MARKER-DROPPED seq=840") }, "\(ffff.log)")
+        XCTAssertEqual(state.anchor, ICanI6Anchor(seq: 840, date: t0), "the packet itself is valid, so it still anchors")
+        XCTAssertNil(state.seenSeqs[840])
+
+        let masked = ICanI6Session.process(live(843, 0x1FFF), state: &state, receivedAt: t0.addingTimeInterval(180))
+        XCTAssertTrue(masked.readings.isEmpty)
+        XCTAssertTrue(masked.log.contains { $0.hasPrefix("ICAN-MARKER-DROPPED seq=843") })
+
+        let history = ICanI6Session.process(.history(baseSeq: 831, rawFields: [0xFFFF, 0x0FFF, 0x1FFE]), state: &state, receivedAt: t0.addingTimeInterval(180))
+        XCTAssertEqual(history.readings.map { $0.seq }, [837])
+        XCTAssertEqual(history.readings.first?.mgDl, 450, "40.94 mmol/L is no marker, it is clamped")
+        XCTAssertEqual(history.log.filter { $0.hasPrefix("ICAN-MARKER-DROPPED") }.count, 2)
+
+        // a non-zero nibble alone is not a marker
+        let nibble = ICanI6Session.process(live(846, 0x1000 | 525), state: &state, receivedAt: t0.addingTimeInterval(360))
+        XCTAssertEqual(nibble.readings.first?.mgDl ?? 0, 5.25 * ConstantsBloodGlucose.mmollToMgdl, accuracy: 0.001)
+        XCTAssertEqual(nibble.readings.first?.clamped, false)
+    }
+
+    func testHistoryOutsideTimeWindowIsRejected() {
+        var state = ICanI6SessionState()
+        _ = ICanI6Session.process(live(30000), state: &state, receivedAt: t0)
+        let lifeSteps = Int(ConstantsICanI6.sensorLifeDays) * 1440
+        let old = ICanI6Session.process(.history(baseSeq: 30000 - lifeSteps - 3, rawFields: [500, 510]), state: &state, receivedAt: t0)
+        XCTAssertEqual(old.readings.map { $0.seq }, [30000 - lifeSteps])
+        XCTAssertTrue(old.log.contains("HISTORY-OUT-OF-WINDOW seq=\(30000 - lifeSteps - 3)"), "\(old.log)")
+
+        var fresh = ICanI6SessionState()
+        _ = ICanI6Session.process(live(840), state: &fresh, receivedAt: t0)
+        let ahead = ICanI6Session.process(.history(baseSeq: 846, rawFields: [500]), state: &fresh, receivedAt: t0.addingTimeInterval(3600))
+        XCTAssertTrue(ahead.readings.isEmpty)
+        XCTAssertTrue(ahead.log.contains("HISTORY-OUT-OF-WINDOW seq=846"), "\(ahead.log)")
+    }
+
+    func testSeenSeqsAreKeptFor48Hours() {
+        var state = ICanI6SessionState()
+        state.seenSeqs = [1: t0.addingTimeInterval(-49 * 3600), 2: t0.addingTimeInterval(-47 * 3600)]
+        _ = ICanI6Session.process(live(840), state: &state, receivedAt: t0)
+        XCTAssertNil(state.seenSeqs[1])
+        XCTAssertNotNil(state.seenSeqs[2])
+        XCTAssertNotNil(state.seenSeqs[840])
+    }
 }

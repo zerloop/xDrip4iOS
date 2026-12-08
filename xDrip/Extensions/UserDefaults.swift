@@ -2622,13 +2622,18 @@ extension UserDefaults {
         }
     }
 
-    /// sensor ID of the iCan i6 sensor currently in use, written by the iCan i6 transmitter
+    /// sensor ID of the iCan i6 sensor currently in use, written by the iCan i6 transmitter.
+    /// The key contains a dot, so it cannot be observed with KVO: a change posts .icanI6ActiveSensorIDChanged instead
     var icanI6ActiveSensorID: String? {
         get {
             return string(forKey: Key.icanI6ActiveSensorID.rawValue)
         }
         set {
+            let changed = newValue != string(forKey: Key.icanI6ActiveSensorID.rawValue)
             set(newValue, forKey: Key.icanI6ActiveSensorID.rawValue)
+            if changed {
+                NotificationCenter.default.post(name: .icanI6ActiveSensorIDChanged, object: self)
+            }
         }
     }
 
@@ -3673,4 +3678,9 @@ extension UserDefaults {
             set(newValue, forKey: Key.didMigrateAlertSnoozePeriodsToReducedOptions.rawValue)
         }
     }
+}
+
+extension Notification.Name {
+    /// posted by UserDefaults.icanI6ActiveSensorID when the iCan i6 sensor ID changes, possibly off the main thread
+    static let icanI6ActiveSensorIDChanged = Notification.Name("icanI6ActiveSensorIDChanged")
 }

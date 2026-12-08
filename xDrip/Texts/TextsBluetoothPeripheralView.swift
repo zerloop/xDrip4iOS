@@ -571,6 +571,14 @@ class Texts_BluetoothPeripheralView {
         return NSLocalizedString("icanI6StatusReleased", tableName: filename, bundle: Bundle.main, value: "Uzun süredir veri gelmedi, bağlantı yeniden kuruluyor.", comment: "iCan i6 status, no data for a long time, the connection is being re-established")
     }()
 
+    static let icanI6StatusWaitingForDeviceInfo: String = {
+        return NSLocalizedString("icanI6StatusWaitingForDeviceInfo", tableName: filename, bundle: Bundle.main, value: "Veri alınıyor, cihaz bilgisi bekleniyor. Glikoz henüz kaydedilmiyor.", comment: "iCan i6 status, packets are decoded but the device information (model) was not read yet, nothing is stored")
+    }()
+
+    static let icanI6StatusUnsupportedModel: String = {
+        return NSLocalizedString("icanI6StatusUnsupportedModel", tableName: filename, bundle: Bundle.main, value: "Desteklenmeyen model: %@. Glikoz kaydedilmiyor.", comment: "iCan i6 status, packets are decoded but the model is not an i6, nothing is stored. %@ is the model name")
+    }()
+
     static let icanI6ExperimentalWarningTitle: String = {
         return NSLocalizedString("icanI6ExperimentalWarningTitle", tableName: filename, bundle: Bundle.main, value: "iCan i6 (Deneysel)", comment: "iCan i6, title of the one-time experimental warning shown before adding the device")
     }()

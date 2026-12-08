@@ -223,6 +223,19 @@ final class ICanI6SafetyGateTests: XCTestCase {
         observation.invalidate()
     }
 
+    func testActiveSensorIDChangePostsNotificationForTheDetailScreen() {
+        var count = 0
+        let token = NotificationCenter.default.addObserver(forName: .icanI6ActiveSensorIDChanged, object: nil, queue: nil) { _ in count += 1 }
+        defer { NotificationCenter.default.removeObserver(token) }
+
+        defaults.icanI6ActiveSensorID = "ICAN-SN-2"
+        XCTAssertEqual(count, 1)
+        defaults.icanI6ActiveSensorID = "ICAN-SN-2"
+        XCTAssertEqual(count, 1, "an unchanged ID posts nothing")
+        defaults.icanI6ActiveSensorID = nil
+        XCTAssertEqual(count, 2)
+    }
+
     // MARK: - toggle needs the confirmation
 
     func testTurningOnRequiresConfirmation() throws {

@@ -85,7 +85,7 @@ enum ICanI6Protocol {
         }
     }
 
-    /// selector is characters 10..<12 of the trimmed serial (else software version), read as hex; 0x04...0x07 is NEW
+    /// selector is characters 10..<12 of the trimmed serial (else software version), exactly two hex digits; 0x04...0x07 is NEW
     static func keyFamily(serial: String?, softwareVersion: String?) -> (family: ICanI6KeyFamily, source: String) {
         if let selector = selector(from: serial) {
             return (family(forSelector: selector), "serial")
@@ -102,8 +102,10 @@ enum ICanI6Protocol {
 
     private static func selector(from string: String?) -> Int? {
         guard let trimmed = string?.trimmingCharacters(in: .whitespacesAndNewlines), trimmed.count >= 12 else { return nil }
-        let chars = Array(trimmed)
-        return Int(String(chars[10..<12]), radix: 16)
+        let selector = Array(trimmed)[10..<12]
+        // Int(_:radix:) would also accept a sign ("+5", "-1")
+        guard selector.allSatisfy({ $0.isASCII && $0.isHexDigit }) else { return nil }
+        return Int(String(selector), radix: 16)
     }
 
     // MARK: - parsing
@@ -148,7 +150,8 @@ enum ICanI6Protocol {
         guard let p = decryptCBC(cipher, key: key(family), iv: iv(challenge: challenge)).map(Array.init) else {
             return .rejected(reason: "DECRYPT", raw: raw)
         }
-        guard p.count >= 3, p[0] == 0x55, p[p.count - 1] == 0xAA else { return .rejected(reason: "HISTORY-ENVELOPE", raw: raw) }
+        // 55, base_lo, base_hi, AA: a shorter plaintext would read the trailer as base
+        guard p.count >= 4, p[0] == 0x55, p[p.count - 1] == 0xAA else { return .rejected(reason: "HISTORY-ENVELOPE", raw: raw) }
 
         let base = Int(p[1]) | (Int(p[2]) << 8)
         let lastIndex = p.count - 1
@@ -164,6 +167,12 @@ enum ICanI6Protocol {
     // MARK: - values
 
     static func mmol(rawField: Int) -> Double { Double(rawField & 0x0FFF) / 100.0 }
+
+    /// raw 0xFFFF or a masked value of 0x0FFF (40.95 mmol/L, physically impossible) marks a missing value.
+    /// The nibble alone is no marker: it was seen constant at 0x1 on a working i6
+    static func isMissingValueMarker(rawField: Int) -> Bool {
+        rawField & 0xFFFF == 0xFFFF || rawField & 0x0FFF == 0x0FFF
+    }
 
     static func nibble(rawField: Int) -> Int { (rawField >> 12) & 0x0F }
 

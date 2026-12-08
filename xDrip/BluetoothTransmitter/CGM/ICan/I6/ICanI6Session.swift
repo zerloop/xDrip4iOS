@@ -32,7 +32,7 @@ struct ICanI6SessionState: Codable, Equatable {
     /// reference for all time stamps: newest live packet, or the status minutes
     var anchor: ICanI6Anchor?
     var lastLiveSeq: Int?
-    /// emitted sequence numbers and their time stamps, limited to the sensor life
+    /// emitted sequence numbers and their time stamps, kept 48 hours (dedupe only)
     var seenSeqs: [Int: Date] = [:]
     /// history received while no anchor existed
     var pendingHistory: [ICanI6PendingHistory] = []
@@ -82,7 +82,12 @@ enum ICanI6Session {
     private static let confirmWindow = 15
     /// a suspect older than this can no longer be confirmed (it may be from an earlier connection)
     private static let suspectMaxAgeSeconds: TimeInterval = 15 * 60
-    private static let seenRetention: TimeInterval = ConstantsICanI6.sensorLifeDays * 86400 + 86400
+    /// seenSeqs only dedupes repeated packets, which arrive within a few cycles
+    private static let seenRetention: TimeInterval = 48 * 3600
+    /// history may reach back one sensor life from the anchor (one step = one minute)
+    private static let historyWindowPastSteps = Int(ConstantsICanI6.sensorLifeDays * 1440)
+    /// history may be at most one reading interval ahead of the anchor
+    private static let historyWindowFutureSteps = ConstantsICanI6.readingIntervalMinutes
 
     // MARK: - API
 
@@ -110,7 +115,8 @@ enum ICanI6Session {
         return ICanI6SessionResult(readings: readings, newSessionStart: nil, log: log)
     }
 
-    /// held history can no longer be placed in time once the connection is gone
+    /// held history can no longer be placed in time once the connection is gone or the next official cycle
+    /// started (a new challenge while xDrip holds the link)
     static func connectionClosed(state: inout ICanI6SessionState) -> [String] {
         let log = state.pendingHistory.map {
             "HISTORY-DROPPED-NO-ANCHOR baseSeq=\($0.baseSeq) count=\($0.rawFields.count)"
@@ -153,8 +159,16 @@ enum ICanI6Session {
             return ICanI6SessionResult(readings: [], newSessionStart: nil, log: log)
         }
 
-        state.anchor = ICanI6Anchor(seq: seq, date: receivedAt)
-        state.lastLiveSeq = seq
+        // only a newer live packet moves the anchor. A repeated seq keeps the earliest receipt, a slightly
+        // lower seq (late or replayed) is placed against the existing anchor
+        let time: Date
+        if let anchor = state.anchor, let last = state.lastLiveSeq, seq <= last {
+            time = anchor.date.addingTimeInterval(-Double(anchor.seq - seq) * 60)
+        } else {
+            state.anchor = ICanI6Anchor(seq: seq, date: receivedAt)
+            state.lastLiveSeq = seq
+            time = receivedAt
+        }
 
         var readings = [ICanI6Reading]()
         if seq < ConstantsICanI6.liveWarmupSeq {
@@ -162,7 +176,7 @@ enum ICanI6Session {
             if seq >= ConstantsICanI6.historyWarmupSeq {
                 state.warmupLiveFields[seq] = rawField
             }
-        } else if let reading = emit(seq: seq, rawField: rawField, time: receivedAt, fromHistory: false,
+        } else if let reading = emit(seq: seq, rawField: rawField, time: time, fromHistory: false,
                                      state: &state, now: receivedAt, log: &log) {
             readings.append(reading)
         }
@@ -203,6 +217,10 @@ enum ICanI6Session {
                 log.append("HISTORY-WARMUP-DROPPED seq=\(seq)")
                 continue
             }
+            if seq < anchor.seq - historyWindowPastSteps || seq > anchor.seq + historyWindowFutureSteps {
+                log.append("HISTORY-OUT-OF-WINDOW seq=\(seq)")
+                continue
+            }
             let time = anchor.date.addingTimeInterval(-Double(anchor.seq - seq) * 60)
             if time > receivedAt.addingTimeInterval(futureToleranceSeconds) {
                 log.append("HISTORY-FUTURE-DROPPED seq=\(seq)")
@@ -228,6 +246,11 @@ enum ICanI6Session {
             if abs(stored.timeIntervalSince(time)) > ConstantsICanI6.clockMismatchSeconds {
                 log.append("CLOCK-MISMATCH seq=\(seq) stored=\(stored.timeIntervalSince1970) computed=\(time.timeIntervalSince1970)")
             }
+            return nil
+        }
+
+        if ICanI6Protocol.isMissingValueMarker(rawField: rawField) {
+            log.append("ICAN-MARKER-DROPPED seq=\(seq) raw=0x\(String(format: "%04X", rawField))")
             return nil
         }
 

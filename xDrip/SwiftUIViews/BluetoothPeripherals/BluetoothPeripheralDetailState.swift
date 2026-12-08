@@ -110,6 +110,7 @@ final class BluetoothPeripheralDetailState: NSObject, ObservableObject {
     private var signalStrengthVisible = false
     private var didAddObservers = false
     private var libre3Observer: NSObjectProtocol?
+    private var icanI6SensorIDObserver: NSObjectProtocol?
     private var receiverIDCopiedAt: Date?
     private var didStart = false
     private let startLibre3AfterNFC: Bool
@@ -1600,6 +1601,10 @@ private extension BluetoothPeripheralDetailState {
         libre3Observer = NotificationCenter.default.addObserver(forName: .libre3StateChanged, object: nil, queue: .main) { [weak self] _ in
             self?.refresh()
         }
+        // the iCan i6 verification toggle can be turned on as soon as the transmitter read a sensor ID
+        icanI6SensorIDObserver = NotificationCenter.default.addObserver(forName: .icanI6ActiveSensorIDChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.refresh()
+        }
         didAddObservers = true
     }
 
@@ -1612,6 +1617,8 @@ private extension BluetoothPeripheralDetailState {
         UserDefaults.standard.removeObserver(self, forKeyPath: UserDefaults.Key.icanI6ExportVerified.rawValue)
         if let libre3Observer { NotificationCenter.default.removeObserver(libre3Observer) }
         libre3Observer = nil
+        if let icanI6SensorIDObserver { NotificationCenter.default.removeObserver(icanI6SensorIDObserver) }
+        icanI6SensorIDObserver = nil
         didAddObservers = false
     }
 

@@ -124,7 +124,8 @@ final class ICanI6WiringTests: XCTestCase {
         diagnostics.serial = "SN12345"
         diagnostics.softwareVersion = "1.2.3"
         diagnostics.keyFamily = .new
-        diagnostics.usingFallbackFamily = true
+        // selected OLD, decoding with NEW: fallback
+        diagnostics.selectedKeyFamily = .old
         diagnostics.sessionStart = now.addingTimeInterval(-(2 * 86400 + 3 * 3600 + 600))
         diagnostics.lastSeq = 1234
         diagnostics.lastRawField = 0x1000 | 640

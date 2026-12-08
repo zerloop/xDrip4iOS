@@ -67,8 +67,8 @@ final class CGMICanI6TransmitterTests: XCTestCase {
     }
 
     /// encrypts a live frame for seq / raw field with the given family and the t6 challenge
-    private func liveFrame(seq: Int, rawField: Int, family: ICanI6KeyFamily = .old) -> Data {
-        let plain: [UInt8] = [0x0D, 0x80, UInt8(rawField & 0xFF), UInt8(rawField >> 8), UInt8(seq & 0xFF), UInt8(seq >> 8), 0, 0, 0, 0, 0, 0, 0]
+    private func liveFrame(seq: Int, rawField: Int, family: ICanI6KeyFamily = .old, status: UInt8 = 0x80) -> Data {
+        let plain: [UInt8] = [0x0D, status, UInt8(rawField & 0xFF), UInt8(rawField >> 8), UInt8(seq & 0xFF), UInt8(seq >> 8), 0, 0, 0, 0, 0, 0, 0]
         let key = ICanI6Protocol.key(family)
         let iv = ICanI6Protocol.iv(challenge: t6Challenge)
         var out = [UInt8](repeating: 0, count: 32)
@@ -175,7 +175,8 @@ final class CGMICanI6TransmitterTests: XCTestCase {
         XCTAssertEqual(diagnostics.lastRawField, 0x020D)
         XCTAssertEqual(diagnostics.lastChallengeDate, t0)
         XCTAssertEqual(diagnostics.lastPacketDate, t0.addingTimeInterval(1))
-        XCTAssertEqual(diagnostics.sessionStart, t0.addingTimeInterval(1 - 840 * 60))
+        // the repeated seq keeps the anchor of its first receipt
+        XCTAssertEqual(diagnostics.sessionStart, t0.addingTimeInterval(-840 * 60))
         XCTAssertEqual(diagnostics.decodeSuccessRecent.ok, 2)
         XCTAssertEqual(diagnostics.decodeSuccessRecent.total, 2)
         XCTAssertEqual(diagnostics.statusMessage, CGMICanI6Transmitter.receivingMessage)
@@ -229,6 +230,7 @@ final class CGMICanI6TransmitterTests: XCTestCase {
         XCTAssertFalse(transmitter.diagnostics.isSupportedModel)
         XCTAssertTrue(cgmDelegate.received.isEmpty)
         XCTAssertTrue(logContains("ICAN-UNSUPPORTED-MODEL"))
+        XCTAssertEqual(transmitter.diagnostics.statusMessage, String(format: Texts_BluetoothPeripheralView.icanI6StatusUnsupportedModel, "iCGM-t3"))
         XCTAssertEqual(storedState()?.lastLiveSeq, 840, "the packet is still decoded into the session")
     }
 
@@ -247,9 +249,17 @@ final class CGMICanI6TransmitterTests: XCTestCase {
         XCTAssertFalse(UserDefaults.standard.icanI6ExportVerified)
         XCTAssertNil(UserDefaults.standard.icanI6VerifiedSensorID)
         XCTAssertEqual(cgmDelegate.newSensorStartDates.count, 1)
-        XCTAssertNotNil(cgmDelegate.newSensorStartDates.first ?? nil)
+        // no start date: the coordinator starts the sensor from the anchor-derived sensor age of the first reading
+        XCTAssertNil(cgmDelegate.newSensorStartDates.first ?? Date())
         XCTAssertEqual(UserDefaults.standard.icanI6ActiveSensorID, newSerial)
         XCTAssertNil(storedState()?.anchor, "the session of the old sensor is reset")
+
+        let delivered = expectation(description: "glucose delivered")
+        cgmDelegate.onInfoReceived = { delivered.fulfill() }
+        transmitter.handleOpsIndication(hex(t6Ops), now: t0)
+        transmitter.handleMeasurement(hex(t6Frame), now: t0)
+        wait(for: [delivered], timeout: 2)
+        XCTAssertEqual(cgmDelegate.sensorAges.first ?? nil, 840 * 60, "sensor start = receipt - seq minutes")
     }
 
     func testNewSessionRevokesVerification() {
@@ -284,6 +294,11 @@ final class CGMICanI6TransmitterTests: XCTestCase {
         XCTAssertFalse(logContains("ICAN-UNSUPPORTED-MODEL"), "the model is not known yet, it is not unsupported")
         XCTAssertTrue(logContains("ICAN-MODEL-UNKNOWN"))
         XCTAssertEqual(storedState()?.anchor, ICanI6Anchor(seq: 840, date: t0), "the session is anchored anyway")
+        XCTAssertEqual(transmitter.diagnostics.statusMessage, CGMICanI6Transmitter.waitingForDeviceInfoMessage)
+
+        // device information turns the status into receiving
+        deviceInfo(serial: oldSerial)
+        XCTAssertEqual(transmitter.diagnostics.statusMessage, CGMICanI6Transmitter.receivingMessage)
     }
 
     func testStatusAnchorsHeldHistoryWhichIsDelivered() {
@@ -367,6 +382,56 @@ final class CGMICanI6TransmitterTests: XCTestCase {
         XCTAssertEqual(policy.afterFailedAttempt(hasKnownPeripheral: true, now: t0), .waitForPendingConnect)
         XCTAssertEqual(policy.afterFailedAttempt(hasKnownPeripheral: false, now: t0), .retryWithBackoff)
     }
+    // MARK: - final review fixes
+
+    func testNewChallengeEndsTheCycleWithoutDisconnect() {
+        deviceInfo(serial: oldSerial)
+        transmitter.handleOpsIndication(hex(t6Ops), now: t0)
+        XCTAssertFalse(logContains("ICAN-CYCLE"), "the first challenge has no previous cycle")
+        // history before any anchor is held
+        transmitter.handleMeasurement(hex(snFrame), now: t0)
+        XCTAssertEqual(storedState()?.pendingHistory.count, 1)
+
+        // xDrip holds the link: the next official cycle starts with a new challenge, no disconnect
+        transmitter.handleOpsIndication(hex(t6Ops), now: t0.addingTimeInterval(180))
+        XCTAssertTrue(logContains("ICAN-CYCLE challenge=yes live=none history=2 end=challenge"))
+        XCTAssertTrue(logContains("HISTORY-DROPPED-NO-ANCHOR baseSeq=840"))
+        XCTAssertEqual(storedState()?.pendingHistory.count ?? 0, 0)
+
+        transmitter.handleMeasurement(hex(t6Frame), now: t0.addingTimeInterval(181))
+        transmitter.handleDisconnect()
+        XCTAssertTrue(logContains("ICAN-CYCLE challenge=yes live=ok history=0 end=disconnect"), "counters were reset at the challenge")
+    }
+
+    func testUnusualStatusByteIsLoggedOncePerChange() {
+        deviceInfo(serial: oldSerial)
+        transmitter.handleOpsIndication(hex(t6Ops), now: t0)
+        transmitter.handleMeasurement(liveFrame(seq: 840, rawField: 525, status: 0x81), now: t0)
+        transmitter.handleMeasurement(liveFrame(seq: 843, rawField: 525, status: 0x81), now: t0.addingTimeInterval(180))
+        transmitter.handleMeasurement(liveFrame(seq: 846, rawField: 525, status: 0x80), now: t0.addingTimeInterval(360))
+        transmitter.handleMeasurement(liveFrame(seq: 849, rawField: 525, status: 0x81), now: t0.addingTimeInterval(540))
+        spinMainRunLoop(0.3)
+
+        let lines = transmitter.recentLogLines.filter { $0.hasPrefix("ICAN-STATUS-UNUSUAL") }
+        XCTAssertEqual(lines, ["ICAN-STATUS-UNUSUAL status=0x81 seq=840", "ICAN-STATUS-UNUSUAL status=0x81 seq=849"])
+        XCTAssertEqual(cgmDelegate.received.flatMap { $0 }.count, 4, "the status byte does not filter")
+    }
+
+    func testFallbackFlagIsDerivedFromTheFamilies() {
+        // short serial: the family comes from the software revision
+        let serial = "SN1"
+        deviceInfo(serial: serial, software: "V1.0.0.00005")
+        XCTAssertEqual(transmitter.diagnostics.keyFamily, .new)
+        transmitter.handleOpsIndication(hex(t6Ops), now: t0)
+        transmitter.handleMeasurement(hex(t6Frame), now: t0)
+        XCTAssertEqual(transmitter.diagnostics.keyFamily, .old)
+        XCTAssertTrue(transmitter.diagnostics.usingFallbackFamily)
+
+        // same sensor, the selection now agrees with the proven family: no fallback any more
+        deviceInfo(serial: serial, software: "V1.0.0.00000")
+        XCTAssertEqual(transmitter.diagnostics.keyFamily, .old)
+        XCTAssertFalse(transmitter.diagnostics.usingFallbackFamily)
+    }
 }
 
 // MARK: - fakes
@@ -376,11 +441,14 @@ private final class ICanFakeCGMTransmitterDelegate: CGMTransmitterDelegate {
     var newSensorStartDates = [Date?]()
     var onInfoReceived: (() -> Void)?
 
+    var sensorAges = [TimeInterval?]()
+
     func newSensorDetected(sensorStartDate: Date?) { newSensorStartDates.append(sensorStartDate) }
     func sensorStopDetected() {}
     func sensorNotDetected() {}
     func cgmTransmitterInfoReceived(glucoseData: inout [GlucoseData], transmitterBatteryInfo: TransmitterBatteryInfo?, sensorAge: TimeInterval?) {
         received.append(glucoseData)
+        sensorAges.append(sensorAge)
         onInfoReceived?()
     }
     func errorOccurred(xDripError: XdripError) {}
