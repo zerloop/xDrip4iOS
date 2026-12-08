@@ -52,8 +52,8 @@ Biz onay verene kadar şunlar **çalışmaz** (bilerek kapatıldı):
 Açık kalan uyarılar:
 
 - **Kaçırılan Okumalar** uyarısı (veri kaybı): Bu uyarı gelirse resmi uygulamanın bağlantısı kopmuş demektir. Resmi uygulamayı açıp sensöre bağlı olduğunu kontrol edin.
-- Sensör ömrü (süre dolumu) uyarısı
-- Loop durdu uyarısı
+- **"Sensör Yakında Sona Erecek"** uyarısı (sensör ömrü dolmak üzere)
+- **"Not Looping"** (Loop çalışmıyor) uyarısı. Bu uyarının başlığı İngilizce görünür
 
 **Doğrulama anahtarı:** iCan cihaz ekranında **"Değerleri doğruladım — Loop ve paylaşımı aç"** anahtarı vardır. **Biz (geliştirici ekip) karşılaştırmanın iyi olduğunu size bildirmeden bu anahtarı AÇMAYIN.** Açmak Loop'u ve paylaşımı devreye sokar. Anahtar ancak xDrip sensör bilgisini aldıktan sonra kullanılabilir hâle gelir; öncesinde altında **"Önce sensör verisi gelmeli"** yazar. Yeni bir sensör taktığınızda anahtar kendiliğinden kapanır; yine bizden onay beklemeden açmayın.
 
@@ -109,6 +109,6 @@ Yeni sensörde ilk saatlerde değerlerin nasıl geleceğini 4. bölümde okuyabi
 
 Lütfen şu bilgileri bir kereye mahsus yazın:
 
-1. Sensörünüzün **kutusunda yazan tam model adı** (i6, i6 Pro, i6s veya başka bir ad).
+1. Sensörünüzün **kutusunda yazan tam model adı**.
 2. Kullandığınız resmi iCan uygulamasının **sürümü**.
 3. **iPhone modeliniz ve iOS sürümünüz**.
