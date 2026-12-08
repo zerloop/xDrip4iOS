@@ -450,8 +450,20 @@ class BluetoothPeripheralManager: NSObject {
 
                 case .ICanI6Type:
 
-                    // the iCan i6 transmitter does not exist yet, it is created here by a later task
-                    break
+                    if let icanI6 = bluetoothPeripheral as? ICanI6 {
+
+                        if let cgmTransmitterDelegate = cgmTransmitterDelegate {
+
+                            let icanI6Transmitter = CGMICanI6Transmitter(address: icanI6.blePeripheral.address, name: icanI6.blePeripheral.name, bluetoothTransmitterDelegate: self, cGMTransmitterDelegate: cgmTransmitterDelegate)
+                            icanI6Transmitter.cGMICanI6TransmitterDelegate = self
+                            newTransmitter = icanI6Transmitter
+
+                        } else {
+
+                            trace("in getBluetoothTransmitter, case ICanI6Type but cgmTransmitterDelegate is nil, looks like a coding error ", log: log, category: ConstantsLog.categoryBluetoothPeripheralManager, type: .error)
+
+                        }
+                    }
 
                 }
                 
@@ -548,8 +560,9 @@ class BluetoothPeripheralManager: NSObject {
                 }
 
             case .ICanI6Type:
-                // the iCan i6 transmitter does not exist yet, it is matched here by a later task
-                break
+                if bluetoothTransmitter is CGMICanI6Transmitter {
+                    return .ICanI6Type
+                }
 
             }
             
@@ -665,8 +678,13 @@ class BluetoothPeripheralManager: NSObject {
 
         case .ICanI6Type:
 
-            // the iCan i6 transmitter does not exist yet, it is created here by a later task
-            fatalError("in createNewTransmitter, ICanI6Type is not supported yet")
+            guard let cgmTransmitterDelegate = cgmTransmitterDelegate else {
+                fatalError("in createNewTransmitter, ICanI6Type, cgmTransmitterDelegate is nil")
+            }
+
+            let icanI6Transmitter = CGMICanI6Transmitter(address: nil, name: nil, bluetoothTransmitterDelegate: bluetoothTransmitterDelegate ?? self, cGMTransmitterDelegate: cgmTransmitterDelegate)
+            icanI6Transmitter.cGMICanI6TransmitterDelegate = self
+            return icanI6Transmitter
 
         }
         
@@ -1194,8 +1212,29 @@ class BluetoothPeripheralManager: NSObject {
 
                 case .ICanI6Type:
 
-                    // the iCan i6 transmitter does not exist yet, stored peripherals are restored here by a later task
-                    break
+                    if let icanI6 = blePeripheral.icanI6 {
+
+                        blePeripheralFound = true
+
+                        let index = insertInBluetoothPeripherals(bluetoothPeripheral: icanI6)
+
+                        if icanI6.blePeripheral.shouldconnect {
+
+                            let icanI6Transmitter = CGMICanI6Transmitter(address: icanI6.blePeripheral.address, name: icanI6.blePeripheral.name, bluetoothTransmitterDelegate: self, cGMTransmitterDelegate: cgmTransmitterDelegate)
+                            icanI6Transmitter.cGMICanI6TransmitterDelegate = self
+                            bluetoothTransmitters.insert(icanI6Transmitter, at: index)
+
+                            if bluetoothPeripheralType.category() == .CGM {
+                                currentCgmTransmitterAddress = blePeripheral.address
+                            }
+
+                        } else {
+
+                            bluetoothTransmitters.insert(nil, at: index)
+
+                        }
+
+                    }
 
                 }
 
@@ -1436,7 +1475,7 @@ extension BluetoothPeripheralManager: BluetoothPeripheralManaging {
             
             tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral.stopScanning()
             // the passive Sibionics GS1 and Instara G1 do not scan, stopScanning does not end their back-off retrieve retries
-            if tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral is CGMLibre3Transmitter || tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral is CGMSibionicsGS1Transmitter || tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral is CGMInstaraG1Transmitter {
+            if tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral is CGMLibre3Transmitter || tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral is CGMSibionicsGS1Transmitter || tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral is CGMInstaraG1Transmitter || tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral is CGMICanI6Transmitter {
                 tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral.disconnectAndForget()
                 tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral.prepareForRelease()
             }
@@ -1496,6 +1535,11 @@ extension BluetoothPeripheralManager: BluetoothPeripheralManaging {
         // a removed Instara G1 must never leave its verification on for the next device or sensor
         if bluetoothPeripheral is InstaraG1 {
             UserDefaults.standard.setInstaraG1Verified(false, sensorStart: nil, reason: "device-removed")
+        }
+
+        // a removed iCan i6 must never leave its verification on for the next device or sensor
+        if bluetoothPeripheral is ICanI6 {
+            UserDefaults.standard.setICanI6Verified(false, sensorID: nil, reason: "device-removed")
         }
 
         if let dexcomG7 = bluetoothPeripheral as? DexcomG7 {

@@ -681,8 +681,7 @@ final class BluetoothPeripheralDetailState: NSObject, ObservableObject {
         case .InstaraG1Type:
             return makeInstaraG1Sections(bluetoothPeripheral: bluetoothPeripheral)
         case .ICanI6Type:
-            // the iCan i6 detail sections are added by a later task
-            return []
+            return makeICanI6Sections(bluetoothPeripheral: bluetoothPeripheral)
         case .M5StackType:
             return makeM5StackSections(bluetoothPeripheral: bluetoothPeripheral, includesSpecificM5StackSection: true)
         case .M5StickCType:
@@ -903,6 +902,7 @@ private extension BluetoothPeripheralDetailState {
 
         return Self.sibionicsGS1AddFlowFooter(type: expectedBluetoothPeripheralType, hasPeripheral: bluetoothPeripheral != nil, isWaiting: isScanning)
             ?? Self.instaraG1AddFlowFooter(type: expectedBluetoothPeripheralType, hasPeripheral: bluetoothPeripheral != nil, isWaiting: isScanning)
+            ?? Self.icanI6AddFlowFooter(type: expectedBluetoothPeripheralType, hasPeripheral: bluetoothPeripheral != nil, isWaiting: isScanning)
     }
 
     // Primary and co-existence labels are localized text, but the leading symbol
@@ -1380,10 +1380,11 @@ private extension DexcomG7BluetoothSlot {
 
 private extension BluetoothPeripheralDetailState {
     func requestScanForBluetoothPeripheral(type: BluetoothPeripheralType) {
-        // the Sibionics GS1 and Instara G1 experimental warnings are shown once, until the user confirms them
+        // the Sibionics GS1, Instara G1 and iCan i6 experimental warnings are shown once, until the user confirms them
         guard let notice = type.scanPreparationNotice
                 ?? Self.sibionicsGS1ExperimentalWarningNotice(type: type)
-                ?? Self.instaraG1ExperimentalWarningNotice(type: type) else {
+                ?? Self.instaraG1ExperimentalWarningNotice(type: type)
+                ?? Self.icanI6ExperimentalWarningNotice(type: type) else {
             scanForBluetoothPeripheral(type: type)
             return
         }
@@ -2934,6 +2935,31 @@ private extension BluetoothPeripheralDetailState {
         ]
     }
 
+    func makeICanI6Sections(bluetoothPeripheral: BluetoothPeripheral) -> [BluetoothPeripheralDetailSection] {
+        guard bluetoothPeripheral is ICanI6 else { return [] }
+
+        // read-only diagnostics of the live transmitter. Without one (disabled) only the default "not trying to connect" status is known
+        let transmitter = bluetoothPeripheralManager?.getBluetoothTransmitter(for: bluetoothPeripheral, createANewOneIfNecesssary: false) as? CGMICanI6Transmitter
+        var diagnostics = transmitter?.diagnostics ?? ICanI6Diagnostics()
+        if transmitter == nil {
+            diagnostics.statusMessage = Texts_BluetoothPeripheralView.notTryingToConnect
+        }
+        // the software revision is only read when the official app connects, the stored one survives app restarts
+        if diagnostics.softwareVersion == nil, let icanI6 = bluetoothPeripheral as? ICanI6 {
+            diagnostics.softwareVersion = icanI6.firmware
+        }
+
+        return [
+            BluetoothPeripheralDetailSection(
+                id: "ican-i6",
+                title: BluetoothPeripheralType.ICanI6Type.bluetoothPeripheralDisplayTitle,
+                rows: ICanI6DiagnosticsRows.make(diagnostics: diagnostics).map {
+                    row(id: "ican-i6-" + $0.id, title: $0.title, detail: $0.detail)
+                }
+            )
+        ]
+    }
+
     func makeInstaraG1Sections(bluetoothPeripheral: BluetoothPeripheral) -> [BluetoothPeripheralDetailSection] {
         guard bluetoothPeripheral is InstaraG1 else { return [] }
 
@@ -3066,7 +3092,8 @@ extension BluetoothPeripheralDetailState {
         case (.Libre3Type, .alreadyScanning), (.Libre3Type, .alreadyConnected), (.Libre3Type, .connecting):
             return true
         case (.SibionicsGS1Type, .alreadyScanning), (.SibionicsGS1Type, .connecting),
-             (.InstaraG1Type, .alreadyScanning), (.InstaraG1Type, .connecting):
+             (.InstaraG1Type, .alreadyScanning), (.InstaraG1Type, .connecting),
+             (.ICanI6Type, .alreadyScanning), (.ICanI6Type, .connecting):
             // the passive transmitter is retrieving the official app's connection with back-off
             return true
         default:
@@ -3107,6 +3134,74 @@ extension BluetoothPeripheralDetailState {
             message: Texts_BluetoothPeripheralView.instaraG1ExperimentalWarning,
             onAcknowledge: { defaults.instaraG1ExperimentalWarningAcknowledged = true }
         )
+    }
+}
+
+/// footer and one-time experimental warning while adding an iCan i6
+extension BluetoothPeripheralDetailState {
+    /// footer while adding an iCan i6: the official app must hold the sensor connection
+    static func icanI6AddFlowFooter(type: BluetoothPeripheralType, hasPeripheral: Bool, isWaiting: Bool) -> String? {
+        guard type == .ICanI6Type, !hasPeripheral, isWaiting else { return nil }
+        return Texts_BluetoothPeripheralView.icanI6StatusOfficialAppNotConnected
+    }
+
+    /// the one-time experimental warning, nil once the user acknowledged it
+    static func icanI6ExperimentalWarningNotice(type: BluetoothPeripheralType, defaults: UserDefaults = .standard) -> BluetoothPeripheralScanPreparationNotice? {
+        guard type == .ICanI6Type, !defaults.icanI6ExperimentalWarningAcknowledged else { return nil }
+        return BluetoothPeripheralScanPreparationNotice(
+            title: Texts_BluetoothPeripheralView.icanI6ExperimentalWarningTitle,
+            message: Texts_BluetoothPeripheralView.icanI6ExperimentalWarning,
+            onAcknowledge: { defaults.icanI6ExperimentalWarningAcknowledged = true }
+        )
+    }
+}
+
+/// read-only diagnostics rows of the iCan i6 detail screen
+struct ICanI6DiagnosticsRows {
+    struct Row: Equatable {
+        let id: String
+        let title: String
+        let detail: String?
+    }
+
+    static func make(diagnostics: ICanI6Diagnostics, now: Date = Date()) -> [Row] {
+        let model: String? = diagnostics.model.map {
+            diagnostics.isSupportedModel
+                ? String(format: Texts_BluetoothPeripheralView.icanI6ModelSupported, $0)
+                : String(format: Texts_BluetoothPeripheralView.icanI6ModelUnsupported, $0)
+        }
+        let keyFamily: String? = diagnostics.keyFamily.map {
+            let name = $0.rawValue.uppercased()
+            return diagnostics.usingFallbackFamily ? name + " " + Texts_BluetoothPeripheralView.icanI6KeyFamilyFallback : name
+        }
+        let sensorAge: String? = diagnostics.sessionStart.map { start in
+            let minutes = max(0, Int(now.timeIntervalSince(start) / 60))
+            return String(format: Texts_BluetoothPeripheralView.icanI6SensorAgeFormat, minutes / 1440, (minutes % 1440) / 60)
+        }
+        let warmup: String? = diagnostics.sessionStart.map { start in
+            let remaining = ConstantsICanI6.displayedWarmupMinutes - now.timeIntervalSince(start) / 60
+            return remaining > 0
+                ? String(format: Texts_BluetoothPeripheralView.icanI6WarmupRemaining, Int(remaining.rounded(.up)))
+                : Texts_BluetoothPeripheralView.icanI6WarmupDone
+        }
+        let decode: String? = diagnostics.decodeSuccessRecent.total > 0 ? "\(diagnostics.decodeSuccessRecent.ok)/\(diagnostics.decodeSuccessRecent.total)" : nil
+        let posix = Locale(identifier: "en_US_POSIX")
+
+        return [
+            Row(id: "connection-status", title: Texts_BluetoothPeripheralView.icanI6ConnectionStatus, detail: diagnostics.statusMessage.isEmpty ? nil : diagnostics.statusMessage),
+            Row(id: "model", title: Texts_BluetoothPeripheralView.icanI6Model, detail: model),
+            Row(id: "serial", title: Texts_BluetoothPeripheralView.icanI6Serial, detail: diagnostics.serial),
+            Row(id: "software", title: Texts_BluetoothPeripheralView.icanI6Software, detail: diagnostics.softwareVersion),
+            Row(id: "key-family", title: Texts_BluetoothPeripheralView.icanI6KeyFamily, detail: keyFamily),
+            Row(id: "session-start", title: Texts_BluetoothPeripheralView.icanI6SessionStart, detail: diagnostics.sessionStart.map { $0.toStringInUserLocale(timeStyle: .short, dateStyle: .short) }),
+            Row(id: "sensor-age", title: Texts_BluetoothPeripheralView.icanI6SensorAge, detail: sensorAge),
+            Row(id: "warmup", title: Texts_BluetoothPeripheralView.icanI6Warmup, detail: warmup),
+            Row(id: "last-sequence", title: Texts_BluetoothPeripheralView.icanI6LastSequence, detail: diagnostics.lastSeq.map { $0.description }),
+            Row(id: "last-raw-value", title: Texts_BluetoothPeripheralView.icanI6LastRawValue, detail: diagnostics.lastRawField.map { String(format: "%.2f", locale: posix, ICanI6Protocol.mmol(rawField: $0)) }),
+            Row(id: "last-challenge-time", title: Texts_BluetoothPeripheralView.icanI6LastChallengeTime, detail: diagnostics.lastChallengeDate.map { $0.toStringInUserLocale(timeStyle: .medium, dateStyle: .short) }),
+            Row(id: "last-packet-time", title: Texts_BluetoothPeripheralView.icanI6LastPacketTime, detail: diagnostics.lastPacketDate.map { $0.toStringInUserLocale(timeStyle: .medium, dateStyle: .short) }),
+            Row(id: "decode-success", title: Texts_BluetoothPeripheralView.icanI6DecodeSuccess, detail: decode)
+        ]
     }
 }
 

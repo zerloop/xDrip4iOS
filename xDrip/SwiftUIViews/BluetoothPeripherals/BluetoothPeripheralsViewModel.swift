@@ -596,8 +596,7 @@ extension BluetoothPeripheralType {
 
     /// The types offered in the add flow of a category, preferred ones first.
     static func addFlowTypes(for category: BluetoothPeripheralCategory) -> [BluetoothPeripheralType] {
-        // ICanI6Type stays out of the add flow until its transmitter exists
-        let categoryTypes = BluetoothPeripheralType.allCases.filter { $0.category() == category && $0 != .ICanI6Type }
+        let categoryTypes = BluetoothPeripheralType.allCases.filter { $0.category() == category }
 
         guard let preferredOrder = addFlowPreferredOrder[category] else {
             return categoryTypes
@@ -619,7 +618,8 @@ extension BluetoothPeripheralType {
             .BubbleType,
             .MedtrumTouchCareNanoType,
             .SibionicsGS1Type,
-            .InstaraG1Type
+            .InstaraG1Type,
+            .ICanI6Type
         ]
     ]
 }

@@ -2009,6 +2009,11 @@ import AppIntents
     
     /// this is just some functionality which is used frequently
     private func getCalibrator(cgmTransmitter: CGMTransmitter) -> Calibrator {
+        return Self.calibrator(for: cgmTransmitter, log: log)
+    }
+
+    /// the calibrator for the type of the transmitter. Static, so that the mapping can be unit tested without a coordinator
+    static func calibrator(for cgmTransmitter: CGMTransmitter, log: OSLog) -> Calibrator {
         let cgmTransmitterType = cgmTransmitter.cgmTransmitterType()
         
         // initialize return value

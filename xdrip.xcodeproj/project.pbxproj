@@ -945,6 +945,7 @@
 		4D9500042FE8000100000001 /* ConstantsICanI6.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9500032FE8000100000001 /* ConstantsICanI6.swift */; };
 		4D9500062FE8000100000001 /* ICanI6ProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9500052FE8000100000001 /* ICanI6ProtocolTests.swift */; };
 		4D9501022FE8000100000001 /* ICanI6TypePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9501012FE8000100000001 /* ICanI6TypePolicyTests.swift */; };
+		4D9501F22FE8000100000001 /* ICanI6WiringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9501F12FE8000100000001 /* ICanI6WiringTests.swift */; };
 		4D9501042FE8000100000001 /* ICanI6+CoreDataClass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9501032FE8000100000001 /* ICanI6+CoreDataClass.swift */; };
 		4D9501062FE8000100000001 /* ICanI6+CoreDataProperties.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9501052FE8000100000001 /* ICanI6+CoreDataProperties.swift */; };
 		4D9501082FE8000100000001 /* ICanI6+BluetoothPeripheral.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9501072FE8000100000001 /* ICanI6+BluetoothPeripheral.swift */; };
@@ -2300,6 +2301,7 @@
 		4D9500032FE8000100000001 /* ConstantsICanI6.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConstantsICanI6.swift; sourceTree = "<group>"; };
 		4D9500052FE8000100000001 /* ICanI6ProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICanI6ProtocolTests.swift; sourceTree = "<group>"; };
 		4D9501012FE8000100000001 /* ICanI6TypePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICanI6TypePolicyTests.swift; sourceTree = "<group>"; };
+		4D9501F12FE8000100000001 /* ICanI6WiringTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICanI6WiringTests.swift; sourceTree = "<group>"; };
 		4D9501032FE8000100000001 /* ICanI6+CoreDataClass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ICanI6+CoreDataClass.swift"; sourceTree = "<group>"; };
 		4D9501052FE8000100000001 /* ICanI6+CoreDataProperties.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ICanI6+CoreDataProperties.swift"; sourceTree = "<group>"; };
 		4D9501072FE8000100000001 /* ICanI6+BluetoothPeripheral.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ICanI6+BluetoothPeripheral.swift"; sourceTree = "<group>"; };
@@ -3020,6 +3022,7 @@
 				4D9502032FE8000100000001 /* ICanI6SessionTests.swift */,
 				4D9503032FE8000100000001 /* CGMICanI6TransmitterTests.swift */,
 				4D9501012FE8000100000001 /* ICanI6TypePolicyTests.swift */,
+				4D9501F12FE8000100000001 /* ICanI6WiringTests.swift */,
 				4D9101012FE8000100000001 /* InstaraG1TypePolicyTests.swift */,
 				4D9102032FE8000100000001 /* InstaraG1SessionTests.swift */,
 				4D9103032FE8000100000001 /* CGMInstaraG1TransmitterTests.swift */,
@@ -5018,6 +5021,7 @@
 				4D9502042FE8000100000001 /* ICanI6SessionTests.swift in Sources */,
 				4D9503042FE8000100000001 /* CGMICanI6TransmitterTests.swift in Sources */,
 				4D9501022FE8000100000001 /* ICanI6TypePolicyTests.swift in Sources */,
+				4D9501F22FE8000100000001 /* ICanI6WiringTests.swift in Sources */,
 				4D9101022FE8000100000001 /* InstaraG1TypePolicyTests.swift in Sources */,
 				4D9102042FE8000100000001 /* InstaraG1SessionTests.swift in Sources */,
 				4D9103042FE8000100000001 /* CGMInstaraG1TransmitterTests.swift in Sources */,

@@ -571,6 +571,90 @@ class Texts_BluetoothPeripheralView {
         return NSLocalizedString("icanI6StatusReleased", tableName: filename, bundle: Bundle.main, value: "Uzun süredir veri gelmedi, bağlantı yeniden kuruluyor.", comment: "iCan i6 status, no data for a long time, the connection is being re-established")
     }()
 
+    static let icanI6ExperimentalWarningTitle: String = {
+        return NSLocalizedString("icanI6ExperimentalWarningTitle", tableName: filename, bundle: Bundle.main, value: "iCan i6 (Deneysel)", comment: "iCan i6, title of the one-time experimental warning shown before adding the device")
+    }()
+
+    static let icanI6ExperimentalWarning: String = {
+        return NSLocalizedString("icanI6ExperimentalWarning", tableName: filename, bundle: Bundle.main, value: "iCan i6 desteği deneyseldir. xDrip resmi iCan uygulamasının bağlantısını dinler; resmi uygulama telefonda kurulu ve sensöre bağlı kalmalıdır. Değerleri resmi uygulamayla karşılaştırıp doğrulayana kadar Loop, paylaşım ve glikoz alarmları kapalıdır.", comment: "iCan i6, one-time experimental warning shown before adding the device")
+    }()
+
+    static let icanI6ConnectionStatus: String = {
+        return NSLocalizedString("icanI6ConnectionStatus", tableName: filename, bundle: Bundle.main, value: "Bağlantı durumu", comment: "iCan i6 diagnostics row title, connection status")
+    }()
+
+    static let icanI6Model: String = {
+        return NSLocalizedString("icanI6Model", tableName: filename, bundle: Bundle.main, value: "Model", comment: "iCan i6 diagnostics row title, device model")
+    }()
+
+    static let icanI6ModelSupported: String = {
+        return NSLocalizedString("icanI6ModelSupported", tableName: filename, bundle: Bundle.main, value: "%@ (destekleniyor)", comment: "iCan i6 diagnostics, supported model. %@ is the model name")
+    }()
+
+    static let icanI6ModelUnsupported: String = {
+        return NSLocalizedString("icanI6ModelUnsupported", tableName: filename, bundle: Bundle.main, value: "Desteklenmeyen model: %@", comment: "iCan i6 diagnostics, unsupported model. %@ is the model name")
+    }()
+
+    static let icanI6Serial: String = {
+        return NSLocalizedString("icanI6Serial", tableName: filename, bundle: Bundle.main, value: "Seri", comment: "iCan i6 diagnostics row title, serial number")
+    }()
+
+    static let icanI6Software: String = {
+        return NSLocalizedString("icanI6Software", tableName: filename, bundle: Bundle.main, value: "Yazılım", comment: "iCan i6 diagnostics row title, software revision")
+    }()
+
+    static let icanI6KeyFamily: String = {
+        return NSLocalizedString("icanI6KeyFamily", tableName: filename, bundle: Bundle.main, value: "Anahtar ailesi", comment: "iCan i6 diagnostics row title, glucose key family")
+    }()
+
+    static let icanI6KeyFamilyFallback: String = {
+        return NSLocalizedString("icanI6KeyFamilyFallback", tableName: filename, bundle: Bundle.main, value: "(yedek)", comment: "iCan i6 diagnostics, appended to the key family when the fallback family is used")
+    }()
+
+    static let icanI6SessionStart: String = {
+        return NSLocalizedString("icanI6SessionStart", tableName: filename, bundle: Bundle.main, value: "Oturum başlangıcı", comment: "iCan i6 diagnostics row title, session start")
+    }()
+
+    static let icanI6SensorAge: String = {
+        return NSLocalizedString("icanI6SensorAge", tableName: filename, bundle: Bundle.main, value: "Sensör yaşı", comment: "iCan i6 diagnostics row title, sensor age")
+    }()
+
+    static let icanI6SensorAgeFormat: String = {
+        return NSLocalizedString("icanI6SensorAgeFormat", tableName: filename, bundle: Bundle.main, value: "%d gün %d sa", comment: "iCan i6 diagnostics, sensor age. First %d is days, second is hours")
+    }()
+
+    static let icanI6Warmup: String = {
+        return NSLocalizedString("icanI6Warmup", tableName: filename, bundle: Bundle.main, value: "Isınma", comment: "iCan i6 diagnostics row title, warm-up")
+    }()
+
+    static let icanI6WarmupRemaining: String = {
+        return NSLocalizedString("icanI6WarmupRemaining", tableName: filename, bundle: Bundle.main, value: "Isınıyor, kalan ~%d dk", comment: "iCan i6 diagnostics, warm-up in progress. %d is the remaining minutes")
+    }()
+
+    static let icanI6WarmupDone: String = {
+        return NSLocalizedString("icanI6WarmupDone", tableName: filename, bundle: Bundle.main, value: "Bitti", comment: "iCan i6 diagnostics, warm-up finished")
+    }()
+
+    static let icanI6LastSequence: String = {
+        return NSLocalizedString("icanI6LastSequence", tableName: filename, bundle: Bundle.main, value: "Son sıra no", comment: "iCan i6 diagnostics row title, sequence number of the latest live packet")
+    }()
+
+    static let icanI6LastRawValue: String = {
+        return NSLocalizedString("icanI6LastRawValue", tableName: filename, bundle: Bundle.main, value: "Son ham değer (mmol/L)", comment: "iCan i6 diagnostics row title, value of the latest live packet as sent by the sensor")
+    }()
+
+    static let icanI6LastChallengeTime: String = {
+        return NSLocalizedString("icanI6LastChallengeTime", tableName: filename, bundle: Bundle.main, value: "Son challenge zamanı", comment: "iCan i6 diagnostics row title, time of the latest challenge")
+    }()
+
+    static let icanI6LastPacketTime: String = {
+        return NSLocalizedString("icanI6LastPacketTime", tableName: filename, bundle: Bundle.main, value: "Son paket zamanı", comment: "iCan i6 diagnostics row title, time of the latest decodable packet")
+    }()
+
+    static let icanI6DecodeSuccess: String = {
+        return NSLocalizedString("icanI6DecodeSuccess", tableName: filename, bundle: Bundle.main, value: "Çözme başarısı", comment: "iCan i6 diagnostics row title, decoded / received packets")
+    }()
+
     static let instaraG1ExperimentalWarningTitle: String = {
         return NSLocalizedString("instaraG1ExperimentalWarningTitle", tableName: filename, bundle: Bundle.main, value: "Instara-1 (Deneysel)", comment: "Instara G1, title of the one-time experimental warning shown before adding the device")
     }()

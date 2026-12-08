@@ -323,7 +323,7 @@ enum XDripCGMMetadataBuilder {
         // the reading interval of the Instara G1 session, written by CGMInstaraG1Transmitter (default 5 minutes)
         case .instaraG1: return Double(defaults.instaraG1IntervalMinutes) * 60
         // the iCan i6 reads every 3 minutes
-        case .icanI6: return 180
+        case .icanI6: return ConstantsICanI6.loopExpectedIntervalSeconds
         case nil: return nil
         }
     }

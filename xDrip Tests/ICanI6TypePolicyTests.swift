@@ -209,9 +209,11 @@ final class ICanI6TypePolicyTests: XCTestCase {
         XCTAssertEqual(type.bluetoothPeripheralDisplayTitle, "iCan i6 (Deneysel, resmi uygulamayla)")
     }
 
-    func testICanI6IsNotOfferedInAddFlow() {
-        XCTAssertFalse(BluetoothPeripheralType.addFlowTypes(for: .CGM).contains(.ICanI6Type))
-        XCTAssertTrue(BluetoothPeripheralType.addFlowTypes(for: .CGM).contains(.InstaraG1Type))
+    func testICanI6IsOfferedInAddFlowAfterInstara() throws {
+        let types = BluetoothPeripheralType.addFlowTypes(for: .CGM)
+        let i6 = try XCTUnwrap(types.firstIndex(of: .ICanI6Type))
+        let instara = try XCTUnwrap(types.firstIndex(of: .InstaraG1Type))
+        XCTAssertEqual(i6, instara + 1)
     }
 
     // MARK: - data model

@@ -323,7 +323,13 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
             coreDataManager.saveChanges()
         }
         
-        if bluetoothTransmitter is CGMLibre3Transmitter || bluetoothTransmitter is CGMSibionicsGS1Transmitter || bluetoothTransmitter is CGMInstaraG1Transmitter {
+        // the handshake can arrive before the device is saved, keep its firmware on the new Core Data object
+        if let icanI6Transmitter = bluetoothTransmitter as? CGMICanI6Transmitter, let icanI6 = newBluetoothPeripheral as? ICanI6, let firmware = icanI6Transmitter.diagnostics.softwareVersion {
+            icanI6.firmware = firmware
+            coreDataManager.saveChanges()
+        }
+
+        if bluetoothTransmitter is CGMLibre3Transmitter || bluetoothTransmitter is CGMSibionicsGS1Transmitter || bluetoothTransmitter is CGMInstaraG1Transmitter || bluetoothTransmitter is CGMICanI6Transmitter {
             // The saved device now owns this transmitter. Detail-screen scan cleanup must not
             // disconnect/release the active sensor or disable its automatic reconnect path.
             self.tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral = nil
@@ -456,6 +462,23 @@ extension BluetoothPeripheralManager: CGMInstaraG1TransmitterDelegate {
 
         // store firmware in the instaraG1 object
         instaraG1.firmware = firmware
+
+        coreDataManager.saveChanges()
+
+    }
+
+}
+
+extension BluetoothPeripheralManager: CGMICanI6TransmitterDelegate {
+
+    func received(firmware: String, from cGMICanI6Transmitter: CGMICanI6Transmitter) {
+
+        guard let index = bluetoothTransmitters.firstIndex(of: cGMICanI6Transmitter),
+              bluetoothPeripherals.indices.contains(index),
+              let icanI6 = bluetoothPeripherals[index] as? ICanI6 else { return }
+
+        // store firmware in the icanI6 object
+        icanI6.firmware = firmware
 
         coreDataManager.saveChanges()
 

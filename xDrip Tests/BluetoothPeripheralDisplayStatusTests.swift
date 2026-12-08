@@ -177,6 +177,7 @@ final class BluetoothPeripheralDisplayStatusTests: XCTestCase {
         XCTAssertFalse(BluetoothPeripheralType.MedtrumTouchCareNanoType.usesIntermittentConnection)
         XCTAssertFalse(BluetoothPeripheralType.SibionicsGS1Type.usesIntermittentConnection)
         XCTAssertFalse(BluetoothPeripheralType.InstaraG1Type.usesIntermittentConnection)
+        XCTAssertFalse(BluetoothPeripheralType.ICanI6Type.usesIntermittentConnection)
         XCTAssertFalse(BluetoothPeripheralType.M5StackType.usesIntermittentConnection)
         XCTAssertFalse(BluetoothPeripheralType.M5StickCType.usesIntermittentConnection)
     }
