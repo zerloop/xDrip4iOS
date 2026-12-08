@@ -680,6 +680,9 @@ final class BluetoothPeripheralDetailState: NSObject, ObservableObject {
             return makeSibionicsGS1Sections(bluetoothPeripheral: bluetoothPeripheral)
         case .InstaraG1Type:
             return makeInstaraG1Sections(bluetoothPeripheral: bluetoothPeripheral)
+        case .ICanI6Type:
+            // the iCan i6 detail sections are added by a later task
+            return []
         case .M5StackType:
             return makeM5StackSections(bluetoothPeripheral: bluetoothPeripheral, includesSpecificM5StackSection: true)
         case .M5StickCType:

@@ -593,6 +593,8 @@ struct SensorManagementView: View {
             warmupMinutes = ConstantsSibionicsGS1.warmupMinutes
         case .Instara:
             warmupMinutes = ConstantsInstaraG1.warmupMinutes
+        case .ICan:
+            warmupMinutes = ConstantsICanI6.displayedWarmupMinutes
         case .none:
             warmupMinutes = nil
         }

@@ -206,6 +206,10 @@ enum CGMTransmitterType:String, CaseIterable {
     /// Keep this raw value stable because it is persisted in UserDefaults.
     case instaraG1 = "Instara G1"
 
+    /// iCan i6, passive co-listener next to the official iCan app (experimental).
+    /// Keep this raw value stable because it is persisted in UserDefaults.
+    case icanI6 = "iCan i6"
+
     /// Direct Medtrum Nano glucose is already consumed by the connected pump and must not be
     /// exported as an independent CGM source to another OS-AID system.
     var osAidSharingPolicy: OSAidSharingPolicy {
@@ -215,6 +219,9 @@ enum CGMTransmitterType:String, CaseIterable {
         case .instaraG1:
             // unverified Instara values never reach an OS-AID system, see UserDefaults.setInstaraG1Verified
             return UserDefaults.standard.instaraG1ExportVerified ? .allowed : .blocked
+        case .icanI6:
+            // unverified iCan i6 values never reach an OS-AID system, see UserDefaults.setICanI6Verified
+            return UserDefaults.standard.icanI6ExportVerified ? .allowed : .blocked
         default:
             return .allowed
         }
@@ -229,6 +236,9 @@ enum CGMTransmitterType:String, CaseIterable {
         case .instaraG1:
             // export only after the user verified the values against the official app
             return UserDefaults.standard.instaraG1ExportVerified
+        case .icanI6:
+            // export only after the user verified the values against the official app
+            return UserDefaults.standard.icanI6ExportVerified
         default:
             return true
         }
@@ -242,6 +252,9 @@ enum CGMTransmitterType:String, CaseIterable {
         case .instaraG1:
             // glucose value alarms only after the user verified the values against the official app
             return UserDefaults.standard.instaraG1ExportVerified
+        case .icanI6:
+            // glucose value alarms only after the user verified the values against the official app
+            return UserDefaults.standard.icanI6ExportVerified
         default:
             return true
         }
@@ -266,6 +279,9 @@ enum CGMTransmitterType:String, CaseIterable {
 
         case .instaraG1:
             return .Instara
+
+        case .icanI6:
+            return .ICan
 
         }
         
@@ -308,6 +324,10 @@ enum CGMTransmitterType:String, CaseIterable {
             // the official app owns the sensor lifecycle; a new sensor is inferred from the sequence numbers.
             return true
 
+        case .icanI6:
+            // the official app owns the sensor lifecycle; a new sensor is inferred from the sensor ID and sequence numbers.
+            return true
+
         }
     }
     
@@ -337,6 +357,10 @@ enum CGMTransmitterType:String, CaseIterable {
 
         case .instaraG1:
             // the official Instara app owns sensor lifecycle.
+            return false
+
+        case .icanI6:
+            // the official iCan app owns sensor lifecycle.
             return false
 
         }
@@ -373,6 +397,10 @@ enum CGMTransmitterType:String, CaseIterable {
             // battery percentage is shown on the device screen only; reuse the generic threshold.
             return ConstantsDefaultAlertLevels.defaultBatteryAlertLevelLibre2
 
+        case .icanI6:
+            // no battery information is read from the sensor; reuse the generic threshold.
+            return ConstantsDefaultAlertLevels.defaultBatteryAlertLevelLibre2
+
         }
     }
     
@@ -402,6 +430,9 @@ enum CGMTransmitterType:String, CaseIterable {
 
         case .instaraG1:
             return "%"
+
+        case .icanI6:
+            return ""
 
         }
     }
@@ -472,6 +503,9 @@ enum CGMTransmitterType:String, CaseIterable {
 
         case .instaraG1:
             return "Instara G1 (experimental, passive)"
+
+        case .icanI6:
+            return "iCan i6 (experimental, passive)"
             
         default:
             return self.rawValue

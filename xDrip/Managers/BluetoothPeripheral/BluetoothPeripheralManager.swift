@@ -174,7 +174,7 @@ class BluetoothPeripheralManager: NSObject {
                         _ = m5StackBluetoothTransmitter.writeBgReadingInfo(bgReading: bgReadingToSend[0])
                     }
                     
-                case .DexcomType, .BubbleType, .MiaoMiaoType, .Libre2Type, .Libre3Type, .DexcomG7Type, .MedtrumTouchCareNanoType, .SibionicsGS1Type, .InstaraG1Type:
+                case .DexcomType, .BubbleType, .MiaoMiaoType, .Libre2Type, .Libre3Type, .DexcomG7Type, .MedtrumTouchCareNanoType, .SibionicsGS1Type, .InstaraG1Type, .ICanI6Type:
                     // cgm's don't receive reading, they send it
                     break
                     
@@ -448,6 +448,11 @@ class BluetoothPeripheralManager: NSObject {
                         }
                     }
 
+                case .ICanI6Type:
+
+                    // the iCan i6 transmitter does not exist yet, it is created here by a later task
+                    break
+
                 }
                 
                 
@@ -541,7 +546,11 @@ class BluetoothPeripheralManager: NSObject {
                 if bluetoothTransmitter is CGMInstaraG1Transmitter {
                     return .InstaraG1Type
                 }
-                
+
+            case .ICanI6Type:
+                // the iCan i6 transmitter does not exist yet, it is matched here by a later task
+                break
+
             }
             
         }
@@ -653,7 +662,12 @@ class BluetoothPeripheralManager: NSObject {
             let instaraG1Transmitter = CGMInstaraG1Transmitter(address: nil, name: nil, bluetoothTransmitterDelegate: bluetoothTransmitterDelegate ?? self, cGMTransmitterDelegate: cgmTransmitterDelegate)
             instaraG1Transmitter.cGMInstaraG1TransmitterDelegate = self
             return instaraG1Transmitter
-            
+
+        case .ICanI6Type:
+
+            // the iCan i6 transmitter does not exist yet, it is created here by a later task
+            fatalError("in createNewTransmitter, ICanI6Type is not supported yet")
+
         }
         
     }
@@ -1178,6 +1192,11 @@ class BluetoothPeripheralManager: NSObject {
 
                     }
 
+                case .ICanI6Type:
+
+                    // the iCan i6 transmitter does not exist yet, stored peripherals are restored here by a later task
+                    break
+
                 }
 
             }
@@ -1297,7 +1316,7 @@ class BluetoothPeripheralManager: NSObject {
                     bluetoothPeripheral.blePeripheral.parameterUpdateNeededAtNextConnect = true
                 }
              
-            case .DexcomType, .BubbleType, .MiaoMiaoType, .Libre2Type, .Libre3Type, .Libre3HeartBeatType, .DexcomG7HeartBeatType, .OmniPodHeartBeatType, .DexcomG7Type, .MedtrumTouchCareNanoType, .SibionicsGS1Type, .InstaraG1Type:
+            case .DexcomType, .BubbleType, .MiaoMiaoType, .Libre2Type, .Libre3Type, .Libre3HeartBeatType, .DexcomG7HeartBeatType, .OmniPodHeartBeatType, .DexcomG7Type, .MedtrumTouchCareNanoType, .SibionicsGS1Type, .InstaraG1Type, .ICanI6Type:
 
                 // nothing to check
                 break

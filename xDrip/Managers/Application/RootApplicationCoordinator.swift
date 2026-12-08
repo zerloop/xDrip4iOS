@@ -2058,6 +2058,10 @@ import AppIntents
             // Instara G1 sends mmol/L values computed by the sensor, xDrip does not calibrate them
             calibrator = NoCalibrator()
 
+        case .icanI6:
+            // iCan i6 sends mmol/L values computed by the sensor, xDrip does not calibrate them
+            calibrator = NoCalibrator()
+
         }
         
         trace("in getCalibrator, calibrator = %{public}@", log: log, category: ConstantsLog.categoryRootView, type: .info, calibrator.description())

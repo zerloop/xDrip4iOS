@@ -1375,6 +1375,9 @@ class BgPostProcessingManager {
         case .instaraG1:
             // no calibration for Instara G1, so the Sibionics exception does not apply
             return nil
+        case .icanI6:
+            // no calibration for iCan i6, so the Sibionics exception does not apply
+            return nil
         }
     }
 
@@ -1418,6 +1421,8 @@ class BgPostProcessingManager {
             return connectedCGMPeripherals.first { $0.sibionicsGS1 != nil }
         case .instaraG1:
             return connectedCGMPeripherals.first { $0.instaraG1 != nil }
+        case .icanI6:
+            return connectedCGMPeripherals.first { $0.icanI6 != nil }
         case nil:
             return nil
         }

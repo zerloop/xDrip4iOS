@@ -41,6 +41,10 @@ final class BackupService: @unchecked Sendable {
         // device and sensor specific: a restored backup must never carry an old Instara G1 verification
         UserDefaults.Key.instaraG1ExportVerified.rawValue,
         UserDefaults.Key.instaraG1VerifiedSensorStart.rawValue,
+        UserDefaults.Key.icanI6ExperimentalWarningAcknowledged.rawValue,
+        // device and sensor specific: a restored backup must never carry an old iCan i6 verification
+        UserDefaults.Key.icanI6ExportVerified.rawValue,
+        UserDefaults.Key.icanI6VerifiedSensorID.rawValue,
         UserDefaults.Key.libreLinkUpPreventLogin.rawValue,
         UserDefaults.Key.libreLinkUpCountry.rawValue,
         UserDefaults.Key.libreLinkUpVersion.rawValue,
@@ -1075,6 +1079,8 @@ final class BackupService: @unchecked Sendable {
             && !key.hasPrefix("sibionicsGS1.")
             // Instara G1 session state (last sequence number, sensor start) belongs to the sensor on this phone
             && !key.hasPrefix("instaraG1.")
+            // iCan i6 session state (last sequence number, active sensor ID) belongs to the sensor on this phone
+            && !key.hasPrefix("icanI6.")
     }
 
     private func storedSettings() throws -> [String: BackupPropertyListValue] {

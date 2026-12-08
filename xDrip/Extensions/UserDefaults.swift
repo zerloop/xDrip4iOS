@@ -430,6 +430,8 @@ extension UserDefaults {
         case sibionicsGS1ExperimentalWarningAcknowledged = "sibionicsGS1ExperimentalWarningAcknowledged"
         /// the user acknowledged the one-time experimental warning before adding an Instara G1
         case instaraG1ExperimentalWarningAcknowledged = "instaraG1ExperimentalWarningAcknowledged"
+        /// the user acknowledged the one-time experimental warning before adding an iCan i6
+        case icanI6ExperimentalWarningAcknowledged = "icanI6ExperimentalWarningAcknowledged"
         /// reading interval of the Instara G1 session in minutes, written by CGMInstaraG1Transmitter. Not backed up (prefix instaraG1.)
         case instaraG1IntervalMinutes = "instaraG1.intervalMinutes"
 
@@ -552,6 +554,15 @@ extension UserDefaults {
         case instaraG1ExportVerified = "instaraG1ExportVerified"
         /// sensor start of the Instara G1 sensor the verification belongs to
         case instaraG1VerifiedSensorStart = "instaraG1VerifiedSensorStart"
+
+        /// the user verified the iCan i6 values against the official app; only then are they exported,
+        /// shared with OS-AID and used for glucose alarms. Written only by setICanI6Verified.
+        /// The raw value must equal the property name for KVO on UserDefaults to work.
+        case icanI6ExportVerified = "icanI6ExportVerified"
+        /// sensor ID of the iCan i6 sensor the verification belongs to
+        case icanI6VerifiedSensorID = "icanI6VerifiedSensorID"
+        /// sensor ID of the iCan i6 sensor currently in use, written by the transmitter
+        case icanI6ActiveSensorID = "icanI6.activeSensorID"
 
         // Trace
         /// should debug level logs be added in trace file or not, and also in NSLog
@@ -2601,6 +2612,26 @@ extension UserDefaults {
         }
     }
 
+    /// did the user acknowledge the one-time iCan i6 experimental warning?
+    var icanI6ExperimentalWarningAcknowledged: Bool {
+        get {
+            return bool(forKey: Key.icanI6ExperimentalWarningAcknowledged.rawValue)
+        }
+        set {
+            set(newValue, forKey: Key.icanI6ExperimentalWarningAcknowledged.rawValue)
+        }
+    }
+
+    /// sensor ID of the iCan i6 sensor currently in use, written by the iCan i6 transmitter
+    var icanI6ActiveSensorID: String? {
+        get {
+            return string(forKey: Key.icanI6ActiveSensorID.rawValue)
+        }
+        set {
+            set(newValue, forKey: Key.icanI6ActiveSensorID.rawValue)
+        }
+    }
+
     // MARK: - M5Stack
 
     /// M5StackBlePassword, used for authenticating xdrip app towards M5Stack
@@ -3143,6 +3174,50 @@ extension UserDefaults {
     }
 
     private static let instaraG1Log = OSLog(subsystem: ConstantsLog.subSystem, category: ConstantsLog.categoryCGMInstaraG1)
+
+    /// see Key.icanI6ExportVerified. KVO observable. Read only: setICanI6Verified is the only writer.
+    @objc dynamic var icanI6ExportVerified: Bool {
+        return bool(forKey: Key.icanI6ExportVerified.rawValue)
+    }
+
+    /// see Key.icanI6VerifiedSensorID. Read only: setICanI6Verified is the only writer.
+    var icanI6VerifiedSensorID: String? {
+        return string(forKey: Key.icanI6VerifiedSensorID.rawValue)
+    }
+
+    /// The only code path that changes the iCan i6 verification.
+    /// - on: true when the user verified the values against the official app
+    /// - sensorID: ID of the verified sensor, stored with the verification; cleared when turned off
+    /// - reason: why the verification changes (user, new sensor, device deleted), written to the trace
+    ///
+    /// Off to on advances all glucose export cursors to now when iCan i6 is the active master source: readings
+    /// stored while unverified are never exported. For any other active source the cursors are left alone, so that
+    /// source's own export backlog is not skipped.
+    func setICanI6Verified(_ on: Bool, sensorID: String?, reason: String) {
+        let wasOn = icanI6ExportVerified
+        let icanIsActiveSource = isMaster && cgmTransmitterType == .icanI6
+        let advancesCursors = on && !wasOn && icanIsActiveSource
+
+        if advancesCursors {
+            // before the flag flips, so no export path can see the backlog as exportable
+            advanceGlucoseExportCursors(to: Date())
+        }
+
+        if on, let sensorID = sensorID {
+            set(sensorID, forKey: Key.icanI6VerifiedSensorID.rawValue)
+        } else {
+            removeObject(forKey: Key.icanI6VerifiedSensorID.rawValue)
+        }
+
+        if on != wasOn {
+            set(on, forKey: Key.icanI6ExportVerified.rawValue)
+        }
+
+        let sensorIDText = on ? (sensorID ?? "nil") : "nil"
+        trace("ICAN-VERIFY %{public}@ reason=%{public}@ sensorID=%{public}@ previous=%{public}@ activeSource=%{public}@ cursorsAdvanced=%{public}@", log: Self.icanI6Log, category: ConstantsLog.categoryCGMICanI6, type: .info, on ? "on" : "off", reason, sensorIDText, wasOn ? "on" : "off", icanIsActiveSource ? "yes" : "no", advancesCursors ? "yes" : "no")
+    }
+
+    private static let icanI6Log = OSLog(subsystem: ConstantsLog.subSystem, category: ConstantsLog.categoryCGMICanI6)
 
     /// to be called before isMaster or the transmitter type changes: when the current active source does not allow
     /// glucose export and the new one does (other type, no type, or follower mode), its backlog must stay unexported

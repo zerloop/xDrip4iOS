@@ -438,6 +438,9 @@ extension BluetoothPeripheralType {
         case .InstaraG1Type:
             // no dedicated help page yet, use the generic direct CGM guide
             return .addDirectCGM
+        case .ICanI6Type:
+            // no dedicated help page yet, use the generic direct CGM guide
+            return .addDirectCGM
         }
     }
 }

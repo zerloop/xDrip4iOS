@@ -112,6 +112,9 @@ enum ConstantsLog {
     /// instara g1 cgm (passive BLE co-listener next to the official app)
     static let categoryCGMInstaraG1 = "CGMInstaraG1"
 
+    /// ican i6 cgm (passive BLE co-listener next to the official app)
+    static let categoryCGMICanI6 = "CGMICanI6"
+
     /// alertmanager
     static let categoryAlertManager =                       "AlertManager                  "
     

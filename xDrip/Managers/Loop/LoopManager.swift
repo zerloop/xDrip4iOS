@@ -213,6 +213,7 @@ enum XDripCGMMetadataBuilder {
             case .Medtrum: return "medtrum"
             case .Sibionics: return "sibionics"
             case .Instara: return "instara"
+            case .ICan: return "ican"
             case nil:
                 let description = model?.lowercased() ?? ""
                 if description.contains("guardian") { return "guardian" }
@@ -298,6 +299,7 @@ enum XDripCGMMetadataBuilder {
         case .medtrumTouchCareNano: return "medtrum_nano"
         case .sibionicsGS1: return "sibionics_gs1"
         case .instaraG1: return "instara_g1"
+        case .icanI6: return "ican_i6"
         case nil: return nil
         }
     }
@@ -320,6 +322,8 @@ enum XDripCGMMetadataBuilder {
         case .Libre3, .Libre2, .miaomiao, .Bubble, .medtrumTouchCareNano, .sibionicsGS1: return 60
         // the reading interval of the Instara G1 session, written by CGMInstaraG1Transmitter (default 5 minutes)
         case .instaraG1: return Double(defaults.instaraG1IntervalMinutes) * 60
+        // the iCan i6 reads every 3 minutes
+        case .icanI6: return 180
         case nil: return nil
         }
     }
@@ -351,6 +355,8 @@ enum XDripCGMMetadataBuilder {
             return .minutes(ConstantsSibionicsGS1.warmupMinutes)
         case .instaraG1:
             return .minutes(ConstantsInstaraG1.warmupMinutes)
+        case .icanI6:
+            return .minutes(ConstantsICanI6.displayedWarmupMinutes)
         case nil:
             let description = defaults.activeSensorDescription?.lowercased() ?? ""
             if description.contains("dexcom") { return .minutes(ConstantsMaster.minimumSensorWarmUpRequiredInMinutesDexcomG5G6) }

@@ -12,4 +12,6 @@ enum CGMSensorType:String, CaseIterable {
 
     case Instara = "Instara"
 
+    case ICan = "iCan"
+
 }

@@ -596,6 +596,8 @@ extension BluetoothPeripheralType {
             return "Sibionics GS1 (Deneysel, resmi uygulamayla)"
         case .InstaraG1Type:
             return "Instara-1 / Perlanova (Deneysel, resmi uygulamayla)"
+        case .ICanI6Type:
+            return "iCan i6 (Deneysel, resmi uygulamayla)"
         default:
             return rawValue
         }
