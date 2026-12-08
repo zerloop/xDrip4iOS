@@ -1595,6 +1595,8 @@ private extension BluetoothPeripheralDetailState {
         UserDefaults.standard.addObserver(self, forKeyPath: UserDefaults.Key.nfcScanSuccessful.rawValue, options: .new, context: nil)
         // the Instara G1 verification can also be revoked by the transmitter (new sensor, sensor mismatch)
         UserDefaults.standard.addObserver(self, forKeyPath: UserDefaults.Key.instaraG1ExportVerified.rawValue, options: .new, context: nil)
+        // the iCan i6 verification can also be revoked by the transmitter (new sensor, sensor mismatch)
+        UserDefaults.standard.addObserver(self, forKeyPath: UserDefaults.Key.icanI6ExportVerified.rawValue, options: .new, context: nil)
         libre3Observer = NotificationCenter.default.addObserver(forName: .libre3StateChanged, object: nil, queue: .main) { [weak self] _ in
             self?.refresh()
         }
@@ -1607,6 +1609,7 @@ private extension BluetoothPeripheralDetailState {
         UserDefaults.standard.removeObserver(self, forKeyPath: UserDefaults.Key.nfcScanFailed.rawValue)
         UserDefaults.standard.removeObserver(self, forKeyPath: UserDefaults.Key.nfcScanSuccessful.rawValue)
         UserDefaults.standard.removeObserver(self, forKeyPath: UserDefaults.Key.instaraG1ExportVerified.rawValue)
+        UserDefaults.standard.removeObserver(self, forKeyPath: UserDefaults.Key.icanI6ExportVerified.rawValue)
         if let libre3Observer { NotificationCenter.default.removeObserver(libre3Observer) }
         libre3Observer = nil
         didAddObservers = false
@@ -1634,7 +1637,7 @@ private extension BluetoothPeripheralDetailState {
             pendingAlert = BluetoothPeripheralDetailAlert(title: TextsLibreNFC.nfcScanSuccessfulTitle, message: TextsLibreNFC.nfcScanSuccessfulMessage)
             refresh()
 
-        case .instaraG1ExportVerified:
+        case .instaraG1ExportVerified, .icanI6ExportVerified:
             refresh()
 
         default:
@@ -2949,7 +2952,28 @@ private extension BluetoothPeripheralDetailState {
             diagnostics.softwareVersion = icanI6.firmware
         }
 
+        // the verification is bound to the sensor ID the transmitter read, without one it cannot be turned on
+        let activeSensorID = UserDefaults.standard.icanI6ActiveSensorID
+        let isVerified = UserDefaults.standard.icanI6ExportVerified
+
         return [
+            BluetoothPeripheralDetailSection(
+                id: "ican-i6-verification",
+                title: nil,
+                footer: ICanI6VerificationToggle.footer(activeSensorID: activeSensorID),
+                rows: [
+                    toggleRow(
+                        id: "ican-i6-verification-toggle",
+                        title: Texts_BluetoothPeripheralView.icanI6VerificationToggle,
+                        isOn: isVerified,
+                        // turning off stays possible without a sensor ID
+                        isEnabled: isVerified || ICanI6VerificationToggle.isEnabled(activeSensorID: activeSensorID),
+                        setValue: { [weak self] on in
+                            self?.icanI6VerificationToggleChanged(to: on)
+                        }
+                    )
+                ]
+            ),
             BluetoothPeripheralDetailSection(
                 id: "ican-i6",
                 title: BluetoothPeripheralType.ICanI6Type.bluetoothPeripheralDisplayTitle,
@@ -2958,6 +2982,16 @@ private extension BluetoothPeripheralDetailState {
                 }
             )
         ]
+    }
+
+    func icanI6VerificationToggleChanged(to on: Bool) {
+        // the sensor ID is read again on tap, the confirmation binds the verification to the sensor active now
+        let confirmation = ICanI6VerificationToggle.handleChange(to: on, activeSensorID: UserDefaults.standard.icanI6ActiveSensorID) { [weak self] in
+            self?.refresh()
+        }
+        if let confirmation {
+            pendingAlert = confirmation
+        }
     }
 
     func makeInstaraG1Sections(bluetoothPeripheral: BluetoothPeripheral) -> [BluetoothPeripheralDetailSection] {
@@ -3265,6 +3299,54 @@ enum InstaraG1VerificationToggle {
                 refresh()
             },
             secondaryButtonTitle: Texts_BluetoothPeripheralView.instaraG1VerificationCancel,
+            secondaryAction: refresh
+        )
+    }
+}
+
+/// The iCan i6 verification toggle. It is the only way the user opens Loop, Nightscout, Apple Health,
+/// Dexcom Share and glucose value alarms for iCan i6, so turning it on always goes through the confirmation.
+enum ICanI6VerificationToggle {
+    /// the toggle can only be turned on once the sensor ID is known, the verification is bound to it
+    static func isEnabled(activeSensorID: String?) -> Bool {
+        activeSensorID != nil
+    }
+
+    static func footer(activeSensorID: String?) -> String? {
+        isEnabled(activeSensorID: activeSensorID) ? nil : Texts_BluetoothPeripheralView.icanI6VerificationNeedsSensorData
+    }
+
+    /// Handles a change of the switch.
+    /// - Turning off applies at once, no confirmation needed. Returns nil.
+    /// - Turning on changes nothing yet: returns the confirmation to present. Only its confirm action turns the
+    ///   verification on, bound to `activeSensorID`. Without a sensor ID nothing happens and nil is returned.
+    /// - refresh: redraws the switch, also after cancelling so it shows off again
+    static func handleChange(to on: Bool, activeSensorID: String?, defaults: UserDefaults = .standard, refresh: @escaping () -> Void) -> BluetoothPeripheralDetailAlert? {
+        guard on else {
+            defaults.setICanI6Verified(false, sensorID: nil, reason: "user")
+            refresh()
+            return nil
+        }
+
+        guard activeSensorID != nil else {
+            refresh()
+            return nil
+        }
+
+        return BluetoothPeripheralDetailAlert(
+            title: Texts_BluetoothPeripheralView.icanI6VerificationConfirmTitle,
+            message: Texts_BluetoothPeripheralView.icanI6VerificationConfirmMessage,
+            primaryButtonTitle: Texts_BluetoothPeripheralView.icanI6VerificationConfirm,
+            primaryAction: {
+                // the ID is read again at confirmation: the verification belongs to the sensor active now
+                guard let sensorID = defaults.icanI6ActiveSensorID else {
+                    refresh()
+                    return
+                }
+                defaults.setICanI6Verified(true, sensorID: sensorID, reason: "user")
+                refresh()
+            },
+            secondaryButtonTitle: Texts_BluetoothPeripheralView.icanI6VerificationCancel,
             secondaryAction: refresh
         )
     }

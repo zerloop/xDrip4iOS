@@ -104,6 +104,10 @@ struct SettingsNavigationView: View {
         .onReceive(UserDefaults.standard.publisher(for: \.instaraG1ExportVerified).dropFirst().receive(on: DispatchQueue.main)) { _ in
             listModel.reload(.all)
         }
+        // same for the iCan i6 verification toggle
+        .onReceive(UserDefaults.standard.publisher(for: \.icanI6ExportVerified).dropFirst().receive(on: DispatchQueue.main)) { _ in
+            listModel.reload(.all)
+        }
         .onDisappear { presenter.cancelTraceEmailPreparation() }
         .onChange(of: scenePhase) { phase in
             if phase == .background { presenter.cancelTraceEmailPreparation() }

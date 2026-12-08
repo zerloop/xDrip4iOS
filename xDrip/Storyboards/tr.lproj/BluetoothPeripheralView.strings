@@ -260,3 +260,9 @@
 "sibionicsGS1LastRawValue" = "Son ham değer (kalibre edilmemiş)";
 "sibionicsGS1LastPacketTime" = "Son paket zamanı";
 "sibionicsGS1UnknownPacketCount" = "Bilinmeyen paket sayısı";
+"icanI6VerificationToggle" = "Değerleri doğruladım — Loop ve paylaşımı aç";
+"icanI6VerificationConfirmTitle" = "Değerleri doğruladınız mı?";
+"icanI6VerificationConfirmMessage" = "Bu sensörün değerlerini resmi iCan uygulamasıyla karşılaştırdım ve tutarlı buldum. Değerler Loop'ta insülin dozlamasında kullanılacak. Yeni sensörde bu onay sıfırlanır.";
+"icanI6VerificationConfirm" = "Onaylıyorum";
+"icanI6VerificationCancel" = "Vazgeç";
+"icanI6VerificationNeedsSensorData" = "Önce sensör verisi gelmeli";

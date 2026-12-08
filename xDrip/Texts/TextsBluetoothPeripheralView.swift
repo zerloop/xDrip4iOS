@@ -655,6 +655,30 @@ class Texts_BluetoothPeripheralView {
         return NSLocalizedString("icanI6DecodeSuccess", tableName: filename, bundle: Bundle.main, value: "Çözme başarısı", comment: "iCan i6 diagnostics row title, decoded / received packets")
     }()
 
+    static let icanI6VerificationToggle: String = {
+        return NSLocalizedString("icanI6VerificationToggle", tableName: filename, bundle: Bundle.main, value: "Değerleri doğruladım — Loop ve paylaşımı aç", comment: "iCan i6 detail screen, verification toggle that opens Loop, Nightscout, Apple Health, Dexcom Share and glucose alarms")
+    }()
+
+    static let icanI6VerificationConfirmTitle: String = {
+        return NSLocalizedString("icanI6VerificationConfirmTitle", tableName: filename, bundle: Bundle.main, value: "Değerleri doğruladınız mı?", comment: "iCan i6 verification confirmation dialog, title")
+    }()
+
+    static let icanI6VerificationConfirmMessage: String = {
+        return NSLocalizedString("icanI6VerificationConfirmMessage", tableName: filename, bundle: Bundle.main, value: "Bu sensörün değerlerini resmi iCan uygulamasıyla karşılaştırdım ve tutarlı buldum. Değerler Loop'ta insülin dozlamasında kullanılacak. Yeni sensörde bu onay sıfırlanır.", comment: "iCan i6 verification confirmation dialog, message")
+    }()
+
+    static let icanI6VerificationConfirm: String = {
+        return NSLocalizedString("icanI6VerificationConfirm", tableName: filename, bundle: Bundle.main, value: "Onaylıyorum", comment: "iCan i6 verification confirmation dialog, confirm button")
+    }()
+
+    static let icanI6VerificationCancel: String = {
+        return NSLocalizedString("icanI6VerificationCancel", tableName: filename, bundle: Bundle.main, value: "Vazgeç", comment: "iCan i6 verification confirmation dialog, cancel button")
+    }()
+
+    static let icanI6VerificationNeedsSensorData: String = {
+        return NSLocalizedString("icanI6VerificationNeedsSensorData", tableName: filename, bundle: Bundle.main, value: "Önce sensör verisi gelmeli", comment: "iCan i6 detail screen, footer below the disabled verification toggle when no sensor ID is known yet")
+    }()
+
     static let instaraG1ExperimentalWarningTitle: String = {
         return NSLocalizedString("instaraG1ExperimentalWarningTitle", tableName: filename, bundle: Bundle.main, value: "Instara-1 (Deneysel)", comment: "Instara G1, title of the one-time experimental warning shown before adding the device")
     }()

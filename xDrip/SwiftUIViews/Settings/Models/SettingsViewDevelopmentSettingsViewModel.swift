@@ -71,8 +71,9 @@ class SettingsViewDevelopmentSettingsViewModel: NSObject, SettingsViewModelProto
     private let rowGroup: SettingsViewDevelopmentSettingsRowGroup
     private let log = OSLog(subsystem: ConstantsLog.subSystem, category: ConstantsLog.categorySettingsViewDevelopmentSettingsViewModel)
 
-    /// the OS-AID rows depend on canConfigureOSAidSharing, which changes with the Instara G1 verification toggle
+    /// the OS-AID rows depend on canConfigureOSAidSharing, which changes with the Instara G1 and iCan i6 verification toggles
     private var instaraG1VerificationObservation: NSKeyValueObservation?
+    private var icanI6VerificationObservation: NSKeyValueObservation?
 
     init(rowGroup: SettingsViewDevelopmentSettingsRowGroup = .advanced) {
         self.rowGroup = rowGroup
@@ -84,10 +85,16 @@ class SettingsViewDevelopmentSettingsViewModel: NSObject, SettingsViewModelProto
                 self?.sectionReloadClosure?()
             }
         }
+        icanI6VerificationObservation = UserDefaults.standard.observe(\.icanI6ExportVerified, options: [.new]) { [weak self] _, _ in
+            DispatchQueue.main.async { [weak self] in
+                self?.sectionReloadClosure?()
+            }
+        }
     }
 
     deinit {
         instaraG1VerificationObservation?.invalidate()
+        icanI6VerificationObservation?.invalidate()
     }
     
     // MARK: - Native SwiftUI rows

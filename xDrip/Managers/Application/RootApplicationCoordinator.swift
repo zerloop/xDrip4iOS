@@ -166,6 +166,9 @@ import AppIntents
 
     /// last value handled by the instaraG1ExportVerified observer
     private var lastObservedInstaraG1ExportVerified = UserDefaults.standard.instaraG1ExportVerified
+
+    /// last value handled by the icanI6ExportVerified observer
+    private var lastObservedICanI6ExportVerified = UserDefaults.standard.icanI6ExportVerified
     
     /// reference to bgReadingSpeaker
     private var bgReadingSpeaker:BGReadingSpeaker?
@@ -473,6 +476,9 @@ import AppIntents
         // the Instara G1 verification toggle opens or closes export, OS-AID sharing and glucose alarms of the active source,
         // like a transmitter type change does
         UserDefaults.standard.addObserver(self, forKeyPath: UserDefaults.Key.instaraG1ExportVerified.rawValue, options: .new, context: nil)
+
+        // same for the iCan i6 verification toggle
+        UserDefaults.standard.addObserver(self, forKeyPath: UserDefaults.Key.icanI6ExportVerified.rawValue, options: .new, context: nil)
         
         // add observer for followerKeepAliveType, to reset the app badge notification if in follower mode and keep-alive is set to disabled
         UserDefaults.standard.addObserver(self, forKeyPath: UserDefaults.Key.followerBackgroundKeepAliveType.rawValue, options: .new, context: nil)
@@ -726,6 +732,7 @@ import AppIntents
 
         // a stored Instara G1 verification is only valid for the sensor it was given for
         revokeInstaraVerificationIfNotForActiveSensor()
+        revokeICanVerificationIfNotForActiveSensor()
         
         // instantiate bgReadingsAccessor
         bgReadingsAccessor = BgReadingsAccessor(coreDataManager: coreDataManager)
@@ -1618,6 +1625,22 @@ import AppIntents
             bgPostProcessingManager?.refreshSourceContext()
             // publishes or clears the OS-AID app group data according to the new policy. shareMetadata only acts
             // for Trio; share() also clears latestReadings for the other targets (Loop) when the policy is blocked.
+            // Right after enabling, the export cursors are at now, so share() does not publish older readings
+            loopManager?.share()
+            loopManager?.shareMetadata()
+            if rootTabStateModel?.dependencies != nil {
+                publishRootHomeState()
+            }
+            updatePostProcessingStatus()
+            
+        case UserDefaults.Key.icanI6ExportVerified:
+            // KVO also fires for writes that do not change the value (e.g. removing an absent key)
+            let isVerified = UserDefaults.standard.icanI6ExportVerified
+            guard isVerified != lastObservedICanI6ExportVerified else { break }
+            lastObservedICanI6ExportVerified = isVerified
+            // same refresh as for a transmitter type change: the source policy of the active source changed
+            bgPostProcessingManager?.refreshSourceContext()
+            // share() also clears latestReadings for the Loop targets when the policy is blocked (toggle off).
             // Right after enabling, the export cursors are at now, so share() does not publish older readings
             loopManager?.share()
             loopManager?.shareMetadata()
@@ -3238,6 +3261,22 @@ extension RootApplicationCoordinator: @preconcurrency CGMTransmitterDelegate {
               !Self.instaraVerificationIsValid(verifiedStart: defaults.instaraG1VerifiedSensorStart, activeSensorStart: activeSensor?.startDate) else { return }
         trace("Instara G1 verification does not belong to the active sensor, verified start = %{public}@, active sensor start = %{public}@", log: log, category: ConstantsLog.categoryRootView, type: .info, defaults.instaraG1VerifiedSensorStart?.description(with: .current) ?? "nil", activeSensor?.startDate.description(with: .current) ?? "nil")
         defaults.setInstaraG1Verified(false, sensorStart: nil, reason: "restore-mismatch")
+    }
+
+    /// true when a stored iCan i6 verification belongs to the active sensor: both sensor IDs known and equal.
+    /// A verification without a sensor ID or without an active sensor ID is never valid
+    nonisolated static func icanVerificationIsValid(verifiedSensorID: String?, activeSensorID: String?) -> Bool {
+        guard let verifiedSensorID, let activeSensorID else { return false }
+        return verifiedSensorID == activeSensorID
+    }
+
+    /// app start: a verification restored for another sensor (or without an active sensor ID) is turned off
+    private func revokeICanVerificationIfNotForActiveSensor() {
+        let defaults = UserDefaults.standard
+        guard defaults.icanI6ExportVerified,
+              !Self.icanVerificationIsValid(verifiedSensorID: defaults.icanI6VerifiedSensorID, activeSensorID: defaults.icanI6ActiveSensorID) else { return }
+        trace("iCan i6 verification does not belong to the active sensor, verified sensor ID = %{public}@, active sensor ID = %{public}@", log: log, category: ConstantsLog.categoryRootView, type: .info, defaults.icanI6VerifiedSensorID ?? "nil", defaults.icanI6ActiveSensorID ?? "nil")
+        defaults.setICanI6Verified(false, sensorID: nil, reason: "restore-mismatch")
     }
 
     /// Enforces the configured warm-up boundary independently of the value carried in a packet.
