@@ -208,6 +208,12 @@
 "instaraG1StatusReceiving" = "Glikoz verisi alınıyor.";
 "instaraG1StatusResubscribed" = "Bir süredir veri gelmedi, abonelik yenilendi.";
 "instaraG1StatusReleased" = "Uzun süredir veri gelmedi, bağlantı yeniden kuruluyor.";
+"icanI6StatusOfficialAppNotConnected" = "Resmi iCan uygulamasını açın ve sensörün bağlı olduğundan emin olun.";
+"icanI6StatusConnecting" = "Resmi uygulamanın bağlantısı bulundu, bağlanılıyor…";
+"icanI6StatusConnectedWaiting" = "Bağlandı, glikoz verisi bekleniyor.";
+"icanI6StatusReceiving" = "Glikoz verisi alınıyor.";
+"icanI6StatusResubscribed" = "Bir süredir veri gelmedi, abonelik yenilendi.";
+"icanI6StatusReleased" = "Uzun süredir veri gelmedi, bağlantı yeniden kuruluyor.";
 "instaraG1ExperimentalWarningTitle" = "Instara-1 (Deneysel)";
 "instaraG1ExperimentalWarning" = "Instara-1 desteği deneyseldir. xDrip resmi Instara uygulamasının bağlantısını dinler; resmi uygulama açık ve sensöre bağlı kalmalıdır. Değerleri resmi uygulamayla karşılaştırıp doğrulayana kadar Loop, paylaşım ve glikoz alarmları kapalıdır.";
 "instaraG1ConnectionStatus" = "Bağlantı durumu";

@@ -547,6 +547,30 @@ class Texts_BluetoothPeripheralView {
         return NSLocalizedString("instaraG1StatusReleased", tableName: filename, bundle: Bundle.main, value: "Uzun süredir veri gelmedi, bağlantı yeniden kuruluyor.", comment: "Instara G1 status, no data for a long time, the connection is being re-established")
     }()
 
+    static let icanI6StatusOfficialAppNotConnected: String = {
+        return NSLocalizedString("icanI6StatusOfficialAppNotConnected", tableName: filename, bundle: Bundle.main, value: "Resmi iCan uygulamasını açın ve sensörün bağlı olduğundan emin olun.", comment: "iCan i6 status, no sensor connection of the official app was found")
+    }()
+
+    static let icanI6StatusConnecting: String = {
+        return NSLocalizedString("icanI6StatusConnecting", tableName: filename, bundle: Bundle.main, value: "Resmi uygulamanın bağlantısı bulundu, bağlanılıyor…", comment: "iCan i6 status, the official app's connection was found and xDrip is connecting")
+    }()
+
+    static let icanI6StatusConnectedWaiting: String = {
+        return NSLocalizedString("icanI6StatusConnectedWaiting", tableName: filename, bundle: Bundle.main, value: "Bağlandı, glikoz verisi bekleniyor.", comment: "iCan i6 status, connected but no glucose packet received yet")
+    }()
+
+    static let icanI6StatusReceiving: String = {
+        return NSLocalizedString("icanI6StatusReceiving", tableName: filename, bundle: Bundle.main, value: "Glikoz verisi alınıyor.", comment: "iCan i6 status, glucose packets are being received")
+    }()
+
+    static let icanI6StatusResubscribed: String = {
+        return NSLocalizedString("icanI6StatusResubscribed", tableName: filename, bundle: Bundle.main, value: "Bir süredir veri gelmedi, abonelik yenilendi.", comment: "iCan i6 status, no data for a while, the subscriptions were renewed")
+    }()
+
+    static let icanI6StatusReleased: String = {
+        return NSLocalizedString("icanI6StatusReleased", tableName: filename, bundle: Bundle.main, value: "Uzun süredir veri gelmedi, bağlantı yeniden kuruluyor.", comment: "iCan i6 status, no data for a long time, the connection is being re-established")
+    }()
+
     static let instaraG1ExperimentalWarningTitle: String = {
         return NSLocalizedString("instaraG1ExperimentalWarningTitle", tableName: filename, bundle: Bundle.main, value: "Instara-1 (Deneysel)", comment: "Instara G1, title of the one-time experimental warning shown before adding the device")
     }()
