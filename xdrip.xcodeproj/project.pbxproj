@@ -937,6 +937,8 @@
 		DE8D7DE65157474CBFCF8FF0 /* TextsDirectWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CB7E2A44F504FB1A8940A2F /* TextsDirectWatch.swift */; };
 		D17EC7000000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = D17EC7000000000000000002 /* InfoPlist.strings */; };
 		B4BF525DF92C9A65870E9F3F /* TextsLibre3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F5DB745379C8D9E0C71E5AD /* TextsLibre3.swift */; };
+		4D9502022FE8000100000001 /* ICanI6Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9502012FE8000100000001 /* ICanI6Session.swift */; };
+		4D9502042FE8000100000001 /* ICanI6SessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9502032FE8000100000001 /* ICanI6SessionTests.swift */; };
 		4D9500022FE8000100000001 /* ICanI6Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9500012FE8000100000001 /* ICanI6Protocol.swift */; };
 		4D9500042FE8000100000001 /* ConstantsICanI6.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9500032FE8000100000001 /* ConstantsICanI6.swift */; };
 		4D9500062FE8000100000001 /* ICanI6ProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9500052FE8000100000001 /* ICanI6ProtocolTests.swift */; };
@@ -2288,6 +2290,8 @@
 		3479253DE704C6F3868B55AB /* el */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "el"; path = "xDrip/Storyboards/el.lproj/Libre3.strings"; sourceTree = SOURCE_ROOT; };
 		E6A7CA4437EB565EFE31B175 /* sl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "sl"; path = "xDrip/Storyboards/sl.lproj/Libre3.strings"; sourceTree = SOURCE_ROOT; };
 		4F5DB745379C8D9E0C71E5AD /* TextsLibre3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextsLibre3.swift; sourceTree = "<group>"; };
+		4D9502012FE8000100000001 /* ICanI6Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICanI6Session.swift; sourceTree = "<group>"; };
+		4D9502032FE8000100000001 /* ICanI6SessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICanI6SessionTests.swift; sourceTree = "<group>"; };
 		4D9500012FE8000100000001 /* ICanI6Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICanI6Protocol.swift; sourceTree = "<group>"; };
 		4D9500032FE8000100000001 /* ConstantsICanI6.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConstantsICanI6.swift; sourceTree = "<group>"; };
 		4D9500052FE8000100000001 /* ICanI6ProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICanI6ProtocolTests.swift; sourceTree = "<group>"; };
@@ -2365,6 +2369,7 @@
 			isa = PBXGroup;
 			children = (
 				4D9500012FE8000100000001 /* ICanI6Protocol.swift */,
+				4D9502012FE8000100000001 /* ICanI6Session.swift */,
 			);
 			path = I6;
 			sourceTree = "<group>";
@@ -3007,6 +3012,7 @@
 				4D8100052FE8000100000001 /* SibionicsGS1ProtocolTests.swift */,
 				4D9100052FE8000100000001 /* InstaraG1ProtocolTests.swift */,
 				4D9500052FE8000100000001 /* ICanI6ProtocolTests.swift */,
+				4D9502032FE8000100000001 /* ICanI6SessionTests.swift */,
 				4D9501012FE8000100000001 /* ICanI6TypePolicyTests.swift */,
 				4D9101012FE8000100000001 /* InstaraG1TypePolicyTests.swift */,
 				4D9102032FE8000100000001 /* InstaraG1SessionTests.swift */,
@@ -5003,6 +5009,7 @@
 				4D8100062FE8000100000001 /* SibionicsGS1ProtocolTests.swift in Sources */,
 				4D9100062FE8000100000001 /* InstaraG1ProtocolTests.swift in Sources */,
 				4D9500062FE8000100000001 /* ICanI6ProtocolTests.swift in Sources */,
+				4D9502042FE8000100000001 /* ICanI6SessionTests.swift in Sources */,
 				4D9501022FE8000100000001 /* ICanI6TypePolicyTests.swift in Sources */,
 				4D9101022FE8000100000001 /* InstaraG1TypePolicyTests.swift in Sources */,
 				4D9102042FE8000100000001 /* InstaraG1SessionTests.swift in Sources */,
@@ -5173,6 +5180,7 @@
 				4D8100022FE8000100000001 /* SibionicsGS1Protocol.swift in Sources */,
 				4D9100022FE8000100000001 /* InstaraG1Protocol.swift in Sources */,
 				4D9500022FE8000100000001 /* ICanI6Protocol.swift in Sources */,
+				4D9502022FE8000100000001 /* ICanI6Session.swift in Sources */,
 				4D9102022FE8000100000001 /* InstaraG1Session.swift in Sources */,
 				4D9103022FE8000100000001 /* CGMInstaraG1Transmitter.swift in Sources */,
 				4D8102022FE8000100000001 /* SibionicsGS1Session.swift in Sources */,
