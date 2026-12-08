@@ -285,16 +285,7 @@ struct DexcomManualSensorCodeEntry {
     }
 
     func bluetoothPeripheralTypes(for category: BluetoothPeripheralCategory) -> [BluetoothPeripheralType] {
-        let categoryTypes = BluetoothPeripheralType.allCases.filter { $0.category() == category }
-
-        guard let preferredOrder = BluetoothPeripheralType.addFlowPreferredOrder[category] else {
-            return categoryTypes
-        }
-
-        let preferredTypes = preferredOrder.filter { categoryTypes.contains($0) }
-        let remainingTypes = categoryTypes.filter { !preferredTypes.contains($0) }
-
-        return preferredTypes + remainingTypes
+        return BluetoothPeripheralType.addFlowTypes(for: category)
     }
 
     func validateCanAdd(category: BluetoothPeripheralCategory) -> Bool {
@@ -601,6 +592,21 @@ extension BluetoothPeripheralType {
         default:
             return rawValue
         }
+    }
+
+    /// The types offered in the add flow of a category, preferred ones first.
+    static func addFlowTypes(for category: BluetoothPeripheralCategory) -> [BluetoothPeripheralType] {
+        // ICanI6Type stays out of the add flow until its transmitter exists
+        let categoryTypes = BluetoothPeripheralType.allCases.filter { $0.category() == category && $0 != .ICanI6Type }
+
+        guard let preferredOrder = addFlowPreferredOrder[category] else {
+            return categoryTypes
+        }
+
+        let preferredTypes = preferredOrder.filter { categoryTypes.contains($0) }
+        let remainingTypes = categoryTypes.filter { !preferredTypes.contains($0) }
+
+        return preferredTypes + remainingTypes
     }
 
     static let addFlowPreferredOrder: [BluetoothPeripheralCategory: [BluetoothPeripheralType]] = [

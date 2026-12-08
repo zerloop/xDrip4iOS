@@ -11,6 +11,8 @@ final class ICanI6TypePolicyTests: XCTestCase {
         UserDefaults.Key.transmitterTypeAsString.rawValue,
         UserDefaults.Key.icanI6ExportVerified.rawValue,
         UserDefaults.Key.icanI6VerifiedSensorID.rawValue,
+        UserDefaults.Key.icanI6ExperimentalWarningAcknowledged.rawValue,
+        UserDefaults.Key.icanI6ActiveSensorID.rawValue,
         UserDefaults.Key.instaraG1ExportVerified.rawValue,
         UserDefaults.Key.instaraG1VerifiedSensorStart.rawValue,
         UserDefaults.Key.timeStampLatestLoopSharedBgReading.rawValue,
@@ -205,6 +207,11 @@ final class ICanI6TypePolicyTests: XCTestCase {
         XCTAssertFalse(type.needsNFCScanToConnect())
         XCTAssertFalse(type.usesIntermittentConnection)
         XCTAssertEqual(type.bluetoothPeripheralDisplayTitle, "iCan i6 (Deneysel, resmi uygulamayla)")
+    }
+
+    func testICanI6IsNotOfferedInAddFlow() {
+        XCTAssertFalse(BluetoothPeripheralType.addFlowTypes(for: .CGM).contains(.ICanI6Type))
+        XCTAssertTrue(BluetoothPeripheralType.addFlowTypes(for: .CGM).contains(.InstaraG1Type))
     }
 
     // MARK: - data model
